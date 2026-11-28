@@ -4,7 +4,7 @@
 
 **Manuscript:** *Where renewables are built changes the value of longer battery storage: operating-fleet versus resource-potential siting weights across 15 weather years in four Western U.S. states.*
 
-**[Portfolio case study and research charts](https://ys30.github.io/projects/energy-transition-analysis-pypsa.html#paper-s-heading)** · [Paper S verified 3×3 LP run](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44209543001) · [wind/PV 2×2 factorial](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44037447284) · [annual transfer](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44919128370).
+**[Portfolio case study and research charts](https://ys30.github.io/projects/renewable-siting-battery-storage.html)** · [Paper S verified 3×3 LP run](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44209543001) · [wind/PV 2×2 factorial](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44037447284) · [annual transfer](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44919128370).
 
 ![Paper S 36 design-point paired siting-effect medians](https://raw.githubusercontent.com/ys30/ys30.github.io/main/assets/figures/paper-s-median-siting-effects.svg)
 
