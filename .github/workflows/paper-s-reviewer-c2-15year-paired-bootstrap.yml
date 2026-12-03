@@ -1,0 +1,50 @@
+name: Paper S reviewer Cc2 15-year paired bootstrap uncertainty
+'on':
+  pull_request:
+    paths:
+      - 'src/energy_transition/paper_s_reviewer_c2_uncertainty.py'
+      - '.github/workflows/paper-s-reviewer-c2-15year-paired-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bootstrap-from-frozen-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Retrieve frozen source authenticated original 720-LP 15-year archive
+        run: |
+          mkdir -p frozen outputs
+          gh run download 43651682920 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-all15-720lp-fixed2030demand-source-validated \
+            --dir frozen
+          test -s frozen/paper_s_all15_120_siting_comparisons.csv
+      - name: Calculate 10,000 paired weather-year bootstrap intervals per state
+        run: |
+          PYTHONPATH=src python -m energy_transition.paper_s_reviewer_c2_uncertainty \
+            --original-siting-csv frozen/paper_s_all15_120_siting_comparisons.csv \
+            --out outputs
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          a=pd.read_csv('outputs/paper_s_Cc2_4states_paired_uncertainty.csv')
+          assert len(a)==4 and a.weather_years.eq(15).all()
+          assert set(a.state)=={'AZ','CO','ID','WY'}
+          assert (a.paired_effect_p2p5<=a.paired_siting_effect_median).all()
+          assert (a.paired_effect_p97p5>=a.paired_siting_effect_median).all()
+          print('PAPER_S_Cc2_BOOTSTRAP_4STATE_15YEAR_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-Cc2-15year-paired-bootstrap-intervals
+          path: outputs/
+          if-no-files-found: error
