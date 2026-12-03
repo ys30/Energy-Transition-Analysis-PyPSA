@@ -55,7 +55,7 @@ def test_paired_summary_uses_within_year_differences_not_difference_of_medians()
         for shift in OFFSETS:
             for scheme in DESIGNS:
                 for duration in (4,8):
-                    factor=1 if scheme==DESIGNS[0] else (-1 if year==2008 and shift==2 else 1.1)
+                    factor=1 if scheme==DESIGNS[0] else (0.9 if year==2008 and shift==2 else 1.1)
                     obj=1000-(10 if duration==8 else 0)*factor
                     rows.append(dict(weather_year=year,shift_h=shift,
                         county_weight_scheme=scheme,duration_h=duration,
