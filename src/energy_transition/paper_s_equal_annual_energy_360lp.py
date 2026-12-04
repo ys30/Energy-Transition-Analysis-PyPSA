@@ -203,7 +203,7 @@ def aggregate(directory,out):
         new_lp=360,source_weather_years=list(WEATHER_YEARS),
         state_count=4,pair_count=60,annual_cf_count=120,
         iplot=False,not_a_physical_clock_correction=True,
-        2025_operating_county_weights_not_2030_buildout=True,
+        operating_2025_county_weights_not_2030_buildout=True,
         equal_energy_arm_changes_effective_nameplate=True,
         exact_total_equals_shape_plus_level_on_each_weather_year=True,
         medians_do_not_decompose_additively=True)
