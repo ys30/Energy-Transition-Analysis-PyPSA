@@ -9,7 +9,9 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from energy_transition.reeds2022_all_weather_year_720lp import WEATHER_YEARS
+# This artifact-only postprocessor needs no HDF5/solver/source-loader imports.
+# Freeze the 15 explicitly authenticated weather-year identifiers here.
+WEATHER_YEARS=tuple(list(range(2007,2014))+list(range(2016,2024)))
 
 SEED=20261204
 N=10000
