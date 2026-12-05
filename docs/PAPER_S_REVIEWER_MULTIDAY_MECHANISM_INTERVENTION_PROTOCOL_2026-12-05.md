@@ -12,14 +12,14 @@
 
 Use *year/state matched* EIA-fleet and potential wind and PV series, for the same original 15 weather-year pairs and the frozen 2030 demand/4h–8h battery LP. Report the four original states or designate an Idaho pilot transparently in the Methods before any substantive inference.
 
-For a whole nonleap 8760-hour source series, define 365 exact 24-hour days, leaving original intraday order unchanged. Partition days into 52 contiguous 7-day blocks (364 days) plus the residual final day. Apply a **common seeded permutation** of the 52 weekly blocks simultaneously to wind and PV in a given state-year-scheme, keeping the single residual day at its original final position. This ensures:
+For the publisher-aligned 8760-hour source series, define 365 consecutive **24-hour model blocks anchored at the first source hour**, leaving the internal 24-hour order unchanged. The native aligned clock may start at a non-midnight hour, so these are **not necessarily midnight-to-midnight civil-calendar days**. Partition days into 52 contiguous 7-day blocks (364 days) plus the residual final day. Apply a **common seeded permutation** of the 52 weekly blocks simultaneously to wind and PV in a given state-year-scheme, keeping the single residual day at its original final position. This ensures:
 
 1. Exact preservation, separately for wind and PV, of **all hourly CF values and annual available energy**; no curtailment-based inference about delivered energy.
 2. Exact preservation of each seven-day block's internal order, including 24-hour diurnal and within-block multi-day structure.
 3. Perturbation of the relative calendar positions of weather patterns and frozen demand, and cross-week persistence; no adjustment represented as a physical correction.
 4. No circular roll and no silent leap-day substitution; keep original aligned 8760-source support and explicitly record source native calendar mapping.
 
-**Important identification limitation:** weekly block permutation also changes seasonal weather–load alignment and cross-week transitions. By itself it is *not* a pure intervention on multi-day persistence. Include complementary whole-day permutations **within the same calendar month** (12 independently seeded month-wise day shuffles preserving intraday shape and monthly energy), which reduce annual-season confounding while destroying contiguous multi-day ordering. These two interventions test distinct aspects of timing, not identical causal estimands.
+**Important identification limitation:** weekly block permutation also changes seasonal weather–load alignment and cross-week transitions. By itself it is *not* a pure intervention on multi-day persistence. Include complementary whole-day permutations **within month strata defined by the **first source-clock timestamp of each anchored 24-hour model block**** (12 independently seeded source-model-block month-stratum shuffles preserving block-internal 24-hour shape and each designated stratum's energy (not necessarily each exact civil month's energy)), which reduce annual-season confounding while destroying contiguous multi-day ordering. These two interventions test distinct aspects of timing, not identical causal estimands.
 
 ## Baseline/control construction
 
@@ -46,3 +46,7 @@ The proposed mechanism's prediction must be written **before** results. Do not a
 ## Manuscript positioning
 
 This is a mechanistic **model intervention conditional on model structure**, not randomized evidence about observed grid operators, future physical placement, or the unique cause of the EIA-2025 versus ReEDS-2012 difference. Even a clear timing response does not undo the verified finding that mean annual renewable CF differences materially influence the original unnormalized siting effect.
+
+## Source-clock gate correction (2026-12-05)
+
+The initial Idaho pilot [#47554983187](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47554983187) failed **before LP solving** because the pilot erroneously assumed that 24-hour model blocks share one civil date. This assumption is not supported by the authenticated native clock. The updated pilot segments the existing verified 8760-hour series into consecutive 24-hour **source-anchored model blocks**, verifies exact consecutive hourly timestamps, and labels each block's month using its first actual source timestamp. This retains all original source values, but a block may cross a midnight or month boundary. Do not describe the resulting monthly strata as strict civil-month energy preservation or as a physiological/physical clock correction. This is an implementation correction to the original intervention design, not an analyzed result.
