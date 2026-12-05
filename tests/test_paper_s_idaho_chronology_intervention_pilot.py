@@ -72,6 +72,8 @@ def test_native_nonmidnight_clock_anchored_24h_blocks(mode):
 def test_reject_noncontiguous_hour_even_if_8760_timestamps():
     clock=pd.date_range("2012-01-01 07:00:00+00:00",periods=HOURS,freq="h")
     bad=clock.copy().to_numpy()
-    bad[123]=bad[123]+np.timedelta64(2,"h")
+    # 30-minute offset keeps the clock sorted and nonduplicate, but violates
+    # the required strict 1-hour cadence. This exercises the cadence gate.
+    bad[123]=bad[123]+np.timedelta64(30,"m")
     with pytest.raises(ValueError,match="contiguous"):
         permutation_indices(pd.DatetimeIndex(bad),"week_blocks",7)
