@@ -56,7 +56,7 @@ def individually_equalized_supply(pot_w, pot_p, fleet_w, fleet_p):
     norm=max(1.0,float(raw.max()))
     cf=raw/norm
     ratio=R*norm
-    if not np.allclose(R*cf, R*raw/norm*norm,rtol=1e-13,atol=1e-13):
+    if not np.allclose(ratio*cf, R*raw,rtol=1e-13,atol=1e-13):
         raise ValueError("Scale normalization implementation drift")
     if not np.isclose(wind_scale*fw.sum(),pw.sum(),rtol=2e-13):
         raise ValueError("Wind source energy not matched")
