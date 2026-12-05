@@ -39,17 +39,23 @@ def permutation_indices(clock,mode,seed):
     """One deterministic *common* permutation for both arms and both technologies.
 
     Clock is the publisher-anchored 8760 h matching the fixed-demand support;
-    use day blocks indexed by chronological 24h chunks, then preserve intraday
-    order. The last day is fixed under week-block shuffling.
+    use 365 consecutive 24h *model* blocks anchored at the first source hour
+    (not necessarily midnight), then preserve order inside each block.
+    The last block is fixed under 7-block shuffling. Month strata are labeled
+    by the first hour in each 24h source-anchored model block, not civil days.
     """
     clock=pd.DatetimeIndex(clock)
     if len(clock)!=HOURS or HOURS!=8760:
         raise ValueError("Expected 8760 mapped source-hour clock")
-    if len(clock.hour)!=HOURS or any(len(set(clock[i:i+24].date))!=1
-                                  for i in range(0,HOURS,24)):
-        raise ValueError("Each model day must contain exactly one calendar date")
-    if len(set(clock.date))!=365:
-        raise ValueError("Expected 365 distinct mapped model dates")
+    # Publisher-validated native model clock may begin partway through a
+    # civil day. Use 365 consecutive 24h blocks anchored at first model hour:
+    # NOT midnight-to-midnight civil days. Never reject a source-authenticated
+    # clock merely because 24h model blocks cross midnight.
+    if clock.isna().any() or clock.has_duplicates or not clock.is_monotonic_increasing:
+        raise ValueError("Invalid model-hour calendar chronology")
+    increments=np.diff(clock.asi8)
+    if len(increments)!=HOURS-1 or not np.all(increments==3600*10**9):
+        raise ValueError("Clock must be 8760 contiguous physical hourly stamps")
     gen=np.random.default_rng(seed)
     days=np.arange(365).reshape(365,1)*24+np.arange(24)
     if mode=="week_blocks":
