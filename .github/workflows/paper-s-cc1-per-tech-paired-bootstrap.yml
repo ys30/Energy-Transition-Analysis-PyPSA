@@ -1,0 +1,64 @@
+name: Paper S Cc1 verified separate-tech shape effects paired bootstrap
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_cc1_separate_tech_postprocess.py'
+      - '.github/workflows/paper-s-cc1-per-tech-paired-bootstrap.yml'
+  pull_request:
+    paths:
+      - 'src/energy_transition/paper_s_cc1_separate_tech_postprocess.py'
+      - '.github/workflows/paper-s-cc1-per-tech-paired-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bootstrap-verified:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install analysis dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Download validated separate wind/PV equal-energy result
+        run: |
+          mkdir -p source outputs
+          gh run download 47494974271 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-Cc1-wind-PV-independent-energy-120LP-validated --dir source
+          test -s source/cc1_60_individual_technology_equal_pairs.csv
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('source/cc1_individual_tech_manifest.json').read_text())
+          assert m['status']=='PAPER_S_CC1_INDIVIDUAL_WIND_PV_ENERGY_120LP_PASS'
+          assert m['new_LP']==120
+          PY
+      - name: Paired-source-year bootstrap without rerunning LPs
+        run: |
+          PYTHONPATH=src python -u -m energy_transition.paper_s_cc1_separate_tech_postprocess \
+            --source-verified-pairs source/cc1_60_individual_technology_equal_pairs.csv \
+            --out outputs
+          python - <<'PY'
+          import pandas as pd
+          s=pd.read_csv('outputs/cc1_individual_wind_pv_4state_paired_bootstrap.csv')
+          assert len(s)==4 and set(s.state)=={'AZ','CO','ID','WY'}
+          assert s.weather_years.eq(15).all()
+          assert s.n_boot.eq(10000).all()
+          for metric in ('original_paired_total','hybrid_total_equal_effect',
+              'both_tech_equal_shape_effect','tech_mix_residual_at_equal_total_energy',
+              'technology_energy_level_residual'):
+              assert (s[metric+'_p025']<=s[metric+'_median']).all()
+              assert (s[metric+'_p975']>=s[metric+'_median']).all()
+          print('PAPER_S_Cc1_BOTH_TECH_BOOTSTRAP_SOURCE_VALIDATED')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-Cc1-separate-wind-PV-paired-10k-bootstrap-validated
+          path: outputs/
+          if-no-files-found: error
