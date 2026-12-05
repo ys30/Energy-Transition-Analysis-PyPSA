@@ -53,3 +53,25 @@ def test_invalid_calendar_and_invalid_indices_rejected():
     bad[-1]=bad[0]
     with pytest.raises(ValueError):
         build_permuted_controls(ones,ones,ones,ones,bad)
+
+
+@pytest.mark.parametrize("mode",PERMUTATIONS)
+def test_native_nonmidnight_clock_anchored_24h_blocks(mode):
+    # The real joined source can begin at a non-midnight UTC hour; original
+    # synthetic test used midnight and missed the previous CI failure.
+    clock=pd.date_range("2012-01-01 07:00:00+00:00",periods=HOURS,freq="h")
+    idx=permutation_indices(clock,mode,20261205)
+    assert len(np.unique(idx))==HOURS
+    for j in range(0,HOURS,24):
+        np.testing.assert_array_equal(idx[j:j+24],idx[j]+np.arange(24))
+    if mode=="month_stratified_days":
+        assert np.array_equal(clock[idx[::24]].month.to_numpy(),
+                              clock[::24].month.to_numpy())
+
+
+def test_reject_noncontiguous_hour_even_if_8760_timestamps():
+    clock=pd.date_range("2012-01-01 07:00:00+00:00",periods=HOURS,freq="h")
+    bad=clock.copy().to_numpy()
+    bad[123]=bad[123]+np.timedelta64(2,"h")
+    with pytest.raises(ValueError,match="contiguous"):
+        permutation_indices(pd.DatetimeIndex(bad),"week_blocks",7)
