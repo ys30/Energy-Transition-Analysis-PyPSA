@@ -16,7 +16,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  5year-partition:
+  five-year-partition:
     name: Independently match wind and PV energies, five years ${{ matrix.partition }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -114,7 +114,7 @@ jobs:
           if-no-files-found: warn
   aggregate-120lp:
     name: Join and validate new 120 LPs against frozen authentic 360-LP controls
-    needs: 5year-partition
+    needs: five-year-partition
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
