@@ -42,5 +42,5 @@ def test_120_stratified_pairs_do_not_pseudo_replicate_weather():
     assert len(stats)==6
     assert set(stats.n_seeds)=={20}
     assert np.allclose(paired["fleet_minus_potential__mean_netload_mw"],1.)
-    with pytest.raises(ValueError,match="Missing matched frozen"):
+    with pytest.raises(ValueError,match="Frozen paired value design invalid"):
         assemble(rows,pd.DataFrame(frozen).iloc[:-1],pd.DataFrame(audit))
