@@ -32,7 +32,8 @@ FEATURES=("corr_load_available","corr_load_available_lag24",
           "netload_ramp_up_p95_mw","netload_ramp_up_p99_mw",
           "netload_24h_up_p95_mw","deficit_hours",
           "longest_low_resource_20pct_h","longest_low_resource_50pct_h",
-          "net_deficit_events_1h","net_deficit_events_2to8h",
+          "net_deficit_events_1h","net_deficit_hours_1h","net_deficit_mwh_1h",
+          "net_deficit_events_2to8h",
           "net_deficit_events_9to48h","net_deficit_events_49plus_h",
           "net_deficit_hours_2to8h","net_deficit_hours_9to48h",
           "net_deficit_mwh_2to8h","net_deficit_mwh_9to48h",
@@ -66,15 +67,15 @@ def deficit_episode_features(net):
           ("9to48h",(lengths>=9)&(lengths<=48)),("49plus_h",lengths>=49))
     for label,mask in bins:
         result[f"net_deficit_events_{label}"]=int(mask.sum())
-        if label!="1h":
-            result[f"net_deficit_hours_{label}"]=int(lengths[mask].sum())
-            result[f"net_deficit_mwh_{label}"]=float(totals[mask].sum())
+        result[f"net_deficit_hours_{label}"]=int(lengths[mask].sum())
+        result[f"net_deficit_mwh_{label}"]=float(totals[mask].sum())
     if sum(result[f"net_deficit_events_{label}"] for label,_ in bins)!=len(lengths):
         raise ValueError("Episodes not partitioned")
-    if (result["net_deficit_events_1h"]+
-        sum(result[f"net_deficit_hours_{label}"] for label in ("2to8h","9to48h","49plus_h"))
-        !=int(positive.sum())):
+    if sum(result[f"net_deficit_hours_{label}"] for label,_ in bins)!=int(positive.sum()):
         raise ValueError("Positive-deficit hours not conserved")
+    if not np.isclose(sum(result[f"net_deficit_mwh_{label}"] for label,_ in bins),
+                      float(np.maximum(n,0.).sum()),rtol=1e-12,atol=1e-8):
+        raise ValueError("Positive-deficit MWh not conserved")
     return result
 
 
