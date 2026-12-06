@@ -31,7 +31,12 @@ FEATURES=("corr_load_available","corr_load_available_lag24",
           "corr_load_available_lead24","mean_netload_mw",
           "netload_ramp_up_p95_mw","netload_ramp_up_p99_mw",
           "netload_24h_up_p95_mw","deficit_hours",
-          "longest_low_resource_20pct_h","longest_low_resource_50pct_h")
+          "longest_low_resource_20pct_h","longest_low_resource_50pct_h",
+          "net_deficit_events_1h","net_deficit_events_2to8h",
+          "net_deficit_events_9to48h","net_deficit_events_49plus_h",
+          "net_deficit_hours_2to8h","net_deficit_hours_9to48h",
+          "net_deficit_mwh_2to8h","net_deficit_mwh_9to48h",
+          "net_deficit_hours_49plus_h","net_deficit_mwh_49plus_h")
 
 
 def longest_true_run(a):
@@ -39,6 +44,38 @@ def longest_true_run(a):
     if not a.any(): return 0
     x=np.flatnonzero(np.diff(np.r_[False,a,False]))
     return int((x[1::2]-x[::2]).max())
+
+
+def deficit_episode_features(net):
+    """Non-wrapping maximal runs of strictly positive net load (MW).
+
+    Hourly grid: summing positive net-load MW over episode hours gives MWh.
+    Event bins are disjoint: 1h, 2–8h inclusive, 9–48h inclusive, >=49h.
+    Never join December's end to January's beginning.
+    """
+    n=np.asarray(net,dtype=float)
+    if n.ndim!=1 or not len(n) or not np.isfinite(n).all():
+        raise ValueError("Invalid net-load episode array")
+    positive=n>0.
+    bounds=np.flatnonzero(np.diff(np.r_[False,positive,False]))
+    starts,ends=bounds[::2],bounds[1::2]
+    lengths=ends-starts
+    totals=np.array([float(n[a:b].sum()) for a,b in zip(starts,ends)],dtype=float)
+    result={}
+    bins=(("1h",lengths==1),("2to8h",(lengths>=2)&(lengths<=8)),
+          ("9to48h",(lengths>=9)&(lengths<=48)),("49plus_h",lengths>=49))
+    for label,mask in bins:
+        result[f"net_deficit_events_{label}"]=int(mask.sum())
+        if label!="1h":
+            result[f"net_deficit_hours_{label}"]=int(lengths[mask].sum())
+            result[f"net_deficit_mwh_{label}"]=float(totals[mask].sum())
+    if sum(result[f"net_deficit_events_{label}"] for label,_ in bins)!=len(lengths):
+        raise ValueError("Episodes not partitioned")
+    if (result["net_deficit_events_1h"]+
+        sum(result[f"net_deficit_hours_{label}"] for label in ("2to8h","9to48h","49plus_h"))
+        !=int(positive.sum())):
+        raise ValueError("Positive-deficit hours not conserved")
+    return result
 
 
 def correlation(a,b):
@@ -62,6 +99,7 @@ def features(load, available):
         netload_ramp_up_p99_mw=float(np.quantile(np.maximum(ramp,0),.99)),
         netload_24h_up_p95_mw=float(np.quantile(np.maximum(ramp24,0),.95)),
         deficit_hours=int(np.sum(net>0)),
+        **deficit_episode_features(net),
         longest_low_resource_20pct_h=longest_true_run(available<.2*load),
         longest_low_resource_50pct_h=longest_true_run(available<.5*load),
         renewable_available_mwh=float(available.sum()))
@@ -154,6 +192,7 @@ def run(args):
         "arm_rows":len(rows),"pairs":len(paired),"strata":len(summary),
         "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
         "no_new_LPs":True,"causal_mechanism_established":False,
+        "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "source_interval_physics_verified":False},indent=2)+"\n")
     print("PAPER_S_IDAHO_120_INPUT_FEATURE_PAIRS_PASS")
     print(summary.to_string(index=False))
