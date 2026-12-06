@@ -29,13 +29,13 @@ def test_one_surplus_mwh_cannot_serve_two_events():
 
 
 def test_duration_controls_energy_capacity_not_power():
-    n=np.r_[-12.,-12.,-12.,10.,10.,10.,10.]
+    n=np.r_[np.repeat(-12.,8),np.repeat(10.,8)]
     a=greedy_surplus_only(n,power_mw=3.,duration_h=4,roundtrip_efficiency=1.)
     b=greedy_surplus_only(n,power_mw=3.,duration_h=8,roundtrip_efficiency=1.)
     assert a["storage_power_mw"]==b["storage_power_mw"]==3.
     assert a["storage_capacity_mwh"]==12.
     assert b["storage_capacity_mwh"]==24.
-    assert b["storage_discharge_mwh"]>=a["storage_discharge_mwh"]
+    assert b["storage_discharge_mwh"]>a["storage_discharge_mwh"]
     f=storage_greedy_features(n,3.,1.)
     assert f["greedy_8minus4_discharge_mwh"]==pytest.approx(
         b["storage_discharge_mwh"]-a["storage_discharge_mwh"])
