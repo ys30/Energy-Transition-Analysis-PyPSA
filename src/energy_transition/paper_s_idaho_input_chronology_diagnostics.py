@@ -37,7 +37,28 @@ FEATURES=("corr_load_available","corr_load_available_lag24",
           "net_deficit_events_9to48h","net_deficit_events_49plus_h",
           "net_deficit_hours_2to8h","net_deficit_hours_9to48h",
           "net_deficit_mwh_2to8h","net_deficit_mwh_9to48h",
-          "net_deficit_hours_49plus_h","net_deficit_mwh_49plus_h")
+          "net_deficit_hours_49plus_h","net_deficit_mwh_49plus_h",
+          "adj_episode_count_2to8h","adj_episode_count_9to48h",
+          "adj_mean_prior_surplus_4h_2to8h_mwh",
+          "adj_mean_prior_surplus_8h_2to8h_mwh",
+          "adj_mean_prior_surplus_24h_2to8h_mwh",
+          "adj_mean_prior_surplus_48h_2to8h_mwh",
+          "adj_mean_prior_surplus_4h_9to48h_mwh",
+          "adj_mean_prior_surplus_8h_9to48h_mwh",
+          "adj_mean_prior_surplus_24h_9to48h_mwh",
+          "adj_mean_prior_surplus_48h_9to48h_mwh",
+          "adj_fraction_prior_surplus_4h_2to8h",
+          "adj_fraction_prior_surplus_8h_2to8h",
+          "adj_fraction_prior_surplus_24h_2to8h",
+          "adj_fraction_prior_surplus_48h_2to8h",
+          "adj_fraction_prior_surplus_4h_9to48h",
+          "adj_fraction_prior_surplus_8h_9to48h",
+          "adj_fraction_prior_surplus_24h_9to48h",
+          "adj_fraction_prior_surplus_48h_9to48h",
+          "adj_fraction_any_surplus_48h_2to8h",
+          "adj_fraction_any_surplus_48h_9to48h",
+          "adj_mean_lag_last_surplus_48h_2to8h_h",
+          "adj_mean_lag_last_surplus_48h_9to48h_h")
 
 
 def longest_true_run(a):
@@ -79,6 +100,51 @@ def deficit_episode_features(net):
     return result
 
 
+def surplus_deficit_adjacency(net):
+    """Input-only charge-opportunity proxy before positive net-load episodes.
+
+    At each maximal deficit episode start, inspect the immediately preceding
+    W=4,8,24,48 model hours, excluding the deficit event itself. No cyclic
+    wrap. Prior surplus = sum(max(-net, 0)) in MWh over that lookback.
+    These overlapping event windows can reuse surplus: the metrics are NOT
+    feasible battery charge/discharge, attributable energy, or causal effects.
+    """
+    n=np.asarray(net,dtype=float)
+    if n.ndim!=1 or not len(n) or not np.isfinite(n).all():
+        raise ValueError("Invalid input net load for adjacency")
+    deficit=n>0
+    bounds=np.flatnonzero(np.diff(np.r_[False,deficit,False]))
+    starts,ends=bounds[::2],bounds[1::2]
+    length=ends-starts
+    surplus=np.maximum(-n,0.)
+    prefix=np.r_[0.,np.cumsum(surplus)]
+    result={}
+    for label,mask in (("2to8h",(length>=2)&(length<=8)),
+                       ("9to48h",(length>=9)&(length<=48))):
+        selected=starts[mask]
+        result[f"adj_episode_count_{label}"]=int(len(selected))
+        for window in (4,8,24,48):
+            prior=np.array([
+                max(0.,float(prefix[t]-prefix[max(0,t-window)]))
+                for t in selected],dtype=float)
+            result[f"adj_mean_prior_surplus_{window}h_{label}_mwh"]=(
+                float(prior.mean()) if len(prior) else 0.)
+            result[f"adj_fraction_prior_surplus_{window}h_{label}"]=(
+                float(np.mean(prior>1e-8)) if len(prior) else 0.)
+        # The lag is measured on nonwrapping source model hours; -1 if
+        # no surplus exists in the previous 48h, otherwise 1..48 hours.
+        lags=[]
+        for t in selected:
+            recent=np.flatnonzero(surplus[max(0,t-48):t]>1e-8)
+            lags.append(int(t-(max(0,t-48)+recent[-1])) if len(recent) else -1)
+        eligible=[lag for lag in lags if lag>0]
+        result[f"adj_fraction_any_surplus_48h_{label}"]=(
+            len(eligible)/len(selected) if len(selected) else 0.)
+        result[f"adj_mean_lag_last_surplus_48h_{label}_h"]=(
+            float(np.mean(eligible)) if eligible else 0.)
+    return result
+
+
 def correlation(a,b):
     if len(a)<2 or np.std(a)==0 or np.std(b)==0: return np.nan
     return float(np.corrcoef(a,b)[0,1])
@@ -101,6 +167,7 @@ def features(load, available):
         netload_24h_up_p95_mw=float(np.quantile(np.maximum(ramp24,0),.95)),
         deficit_hours=int(np.sum(net>0)),
         **deficit_episode_features(net),
+        **surplus_deficit_adjacency(net),
         longest_low_resource_20pct_h=longest_true_run(available<.2*load),
         longest_low_resource_50pct_h=longest_true_run(available<.5*load),
         renewable_available_mwh=float(available.sum()))
@@ -194,6 +261,8 @@ def run(args):
         "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
         "no_new_LPs":True,"causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
+        "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
+        "battery_charge_feasibility_tested":False,
         "source_interval_physics_verified":False},indent=2)+"\n")
     print("PAPER_S_IDAHO_120_INPUT_FEATURE_PAIRS_PASS")
     print(summary.to_string(index=False))
