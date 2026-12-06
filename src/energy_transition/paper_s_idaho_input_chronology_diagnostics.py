@@ -17,6 +17,8 @@ from energy_transition.paper_s_idaho_chronology_intervention_pilot import (
     permutation_indices, provenance_hash, build_permuted_controls,
 )
 from energy_transition.paper_s_idaho_chronology_seed_replication import seed_for
+from energy_transition.paper_s_idaho_soc_feasible_greedy import storage_greedy_features
+from energy_transition.reeds2022_four_weather_year_siting_lp import POWER, RTE
 from energy_transition.reeds2022_four_weather_year_siting_lp import reaggregate_years, DESIGNS
 from energy_transition.reeds2022_county_full_state_lp import modeled_hourly_cf
 from energy_transition.reeds2022_county_ac_normalized_2030 import normalized_pv_ac_cf
@@ -58,7 +60,13 @@ FEATURES=("corr_load_available","corr_load_available_lag24",
           "adj_fraction_any_surplus_48h_2to8h",
           "adj_fraction_any_surplus_48h_9to48h",
           "adj_mean_lag_last_surplus_48h_2to8h_h",
-          "adj_mean_lag_last_surplus_48h_9to48h_h")
+          "adj_mean_lag_last_surplus_48h_9to48h_h",
+          "greedy_4h_storage_charge_mwh","greedy_4h_storage_discharge_mwh",
+          "greedy_4h_storage_terminal_soc_mwh","greedy_4h_storage_max_soc_mwh",
+          "greedy_8h_storage_charge_mwh","greedy_8h_storage_discharge_mwh",
+          "greedy_8h_storage_terminal_soc_mwh","greedy_8h_storage_max_soc_mwh",
+          "greedy_8minus4_discharge_mwh","greedy_8minus4_charge_mwh",
+          "greedy_8minus4_terminal_soc_mwh")
 
 
 def longest_true_run(a):
@@ -168,6 +176,7 @@ def features(load, available):
         deficit_hours=int(np.sum(net>0)),
         **deficit_episode_features(net),
         **surplus_deficit_adjacency(net),
+        **storage_greedy_features(net, float(load.max())*POWER, RTE),
         longest_low_resource_20pct_h=longest_true_run(available<.2*load),
         longest_low_resource_50pct_h=longest_true_run(available<.5*load),
         renewable_available_mwh=float(available.sum()))
@@ -262,7 +271,9 @@ def run(args):
         "no_new_LPs":True,"causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
-        "battery_charge_feasibility_tested":False,
+        "battery_charge_feasibility_tested":True,
+        "battery_charge_feasibility_method":"forward-only greedy surplus-to-deficit; zero initial SOC, terminal SOC reported and not constrained to zero",
+        "directly_comparable_with_cyclic_cost_optimal_LP":False,
         "source_interval_physics_verified":False},indent=2)+"\n")
     print("PAPER_S_IDAHO_120_INPUT_FEATURE_PAIRS_PASS")
     print(summary.to_string(index=False))
