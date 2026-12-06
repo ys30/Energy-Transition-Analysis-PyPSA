@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from energy_transition.paper_s_idaho_input_chronology_diagnostics import (
-    features, longest_true_run, assemble, KEYS, ARMS, FEATURES,
+    features, longest_true_run, deficit_episode_features, assemble, KEYS, ARMS, FEATURES,
 )
 from energy_transition.paper_s_idaho_chronology_seed_replication import seed_for
 from energy_transition.paper_s_idaho_chronology_intervention_pilot import HOURS, PERMUTATIONS
@@ -44,3 +44,34 @@ def test_120_stratified_pairs_do_not_pseudo_replicate_weather():
     assert np.allclose(paired["fleet_minus_potential__mean_netload_mw"],1.)
     with pytest.raises(ValueError,match="Frozen paired value design invalid"):
         assemble(rows,pd.DataFrame(frozen).iloc[:-1],pd.DataFrame(audit))
+
+
+def test_disjoint_duration_buckets_and_deficit_energy():
+    # Exactly 1, 2, 8, 9, 48, 49h episodes separated by one zero each.
+    lengths=(1,2,8,9,48,49)
+    xs=[]
+    for size in lengths:
+        xs.extend([2.]*size)
+        xs.append(0.)
+    x=np.asarray(xs)
+    f=deficit_episode_features(x)
+    assert f["net_deficit_events_1h"]==1
+    assert f["net_deficit_events_2to8h"]==2
+    assert f["net_deficit_events_9to48h"]==2
+    assert f["net_deficit_events_49plus_h"]==1
+    assert f["net_deficit_hours_2to8h"]==10
+    assert f["net_deficit_hours_9to48h"]==57
+    assert f["net_deficit_hours_49plus_h"]==49
+    assert f["net_deficit_mwh_2to8h"]==pytest.approx(20.)
+    assert f["net_deficit_mwh_9to48h"]==pytest.approx(114.)
+    assert f["net_deficit_mwh_49plus_h"]==pytest.approx(98.)
+    assert 1+10+57+49==int(np.sum(x>0))
+
+
+def test_episodes_no_cyclic_wrap_and_zero_edge_cases():
+    assert deficit_episode_features([2.,0.,2.])["net_deficit_events_1h"]==2
+    assert deficit_episode_features([0.,0.,0.])["net_deficit_events_2to8h"]==0
+    assert deficit_episode_features([0.,0.,0.])["net_deficit_mwh_9to48h"]==0.
+    assert deficit_episode_features([2.,2.,0.,0.,2.,2.])["net_deficit_events_2to8h"]==2
+    with pytest.raises(ValueError,match="Invalid"):
+        deficit_episode_features([1.,float("nan")])
