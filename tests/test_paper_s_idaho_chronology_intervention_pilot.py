@@ -77,3 +77,18 @@ def test_reject_noncontiguous_hour_even_if_8760_timestamps():
     bad[123]=bad[123]+np.timedelta64(30,"m")
     with pytest.raises(ValueError,match="contiguous"):
         permutation_indices(pd.DatetimeIndex(bad),"week_blocks",7)
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+def test_clock_resolution_independent_of_contiguous_hourly_validation(unit):
+    """Pandas timestamp storage precision must not alter physical-hour cadence."""
+    clock=pd.date_range("2011-01-01 07:00:00+00:00",periods=HOURS,freq="h").as_unit(unit)
+    idx=permutation_indices(clock,"week_blocks",20261205)
+    assert idx.shape==(HOURS,)
+    assert len(np.unique(idx))==HOURS
+    # Offset remains invalid at every timestamp precision.
+    broken=clock.copy()
+    values=broken.to_numpy().copy()
+    values[123]+=np.timedelta64(30,"m")
+    with pytest.raises(ValueError,match="contiguous"):
+        permutation_indices(pd.DatetimeIndex(values), "week_blocks", 20261205)
