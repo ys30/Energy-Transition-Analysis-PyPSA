@@ -93,7 +93,7 @@ jobs:
           done
       - name: Independently solve and audit 480 Idaho paired source LPs
         run: |
-          PYTHONPATH=src python -u -m energy_transition.paper_s_idaho_chronology_intervention_pilot \
+          PYTHONPATH=src python -u -m energy_transition.paper_s_idaho_chronology_seed_replication \
             --wind-h5 /tmp/paper-s/wind.h5 --pv-h5 /tmp/paper-s/pv.h5 \
             --wind-sc /tmp/paper-s/wind_sc.csv --pv-sc /tmp/paper-s/pv_sc.csv \
             --county-shares /tmp/paper-s/eia/paper_s_eia860_2025_vs_reeds_county_spatial_weights.csv \
