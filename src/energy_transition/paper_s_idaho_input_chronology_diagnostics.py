@@ -1,0 +1,170 @@
+"""Upstream input-only chronology metrics matched to the frozen 480-LP seed audit.
+
+No LP rerun. No causal mechanism claim: conditional association under
+common permutations and historical source resource vs fixed future demand.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+import h5py
+import numpy as np
+import pandas as pd
+
+from energy_transition.paper_s_idaho_chronology_intervention_pilot import (
+    HOURS, YEARS, STATE, PERMUTATIONS, POT, FLEET,
+    permutation_indices, provenance_hash, build_permuted_controls,
+)
+from energy_transition.paper_s_idaho_chronology_seed_replication import seed_for
+from energy_transition.reeds2022_four_weather_year_siting_lp import reaggregate_years, DESIGNS
+from energy_transition.reeds2022_county_full_state_lp import modeled_hourly_cf
+from energy_transition.reeds2022_county_ac_normalized_2030 import normalized_pv_ac_cf
+from energy_transition.paper_s_cc1_individual_tech_energy_match_120lp import HOUR
+from energy_transition.reeds_2022_clocked_demand_branch import (
+    verify_official_file, check_fixed_cst_native_labels,
+)
+
+KEYS=["weather_year","mode","replicate","seed"]
+ARMS=("potential","fleet_both_tech_equal_energy")
+FEATURES=("corr_load_available","corr_load_available_lag24",
+          "corr_load_available_lead24","mean_netload_mw",
+          "netload_ramp_up_p95_mw","netload_ramp_up_p99_mw",
+          "netload_24h_up_p95_mw","deficit_hours",
+          "longest_low_resource_20pct_h","longest_low_resource_50pct_h")
+
+
+def longest_true_run(a):
+    a=np.asarray(a,dtype=bool)
+    if not a.any(): return 0
+    x=np.flatnonzero(np.diff(np.r_[False,a,False]))
+    return int((x[1::2]-x[::2]).max())
+
+
+def correlation(a,b):
+    if len(a)<2 or np.std(a)==0 or np.std(b)==0: return np.nan
+    return float(np.corrcoef(a,b)[0,1])
+
+
+def features(load, available):
+    load=np.asarray(load,dtype=float); available=np.asarray(available,dtype=float)
+    if len(load)!=HOURS or len(available)!=HOURS or not np.isfinite(load).all() or not np.isfinite(available).all():
+        raise ValueError("Invalid hourly inputs")
+    if (load<=0).any() or (available<0).any():raise ValueError("Invalid power")
+    net=load-available
+    ramp=np.diff(net); ramp24=net[24:]-net[:-24]
+    return dict(
+        corr_load_available=correlation(load,available),
+        corr_load_available_lag24=correlation(load[24:],available[:-24]),
+        corr_load_available_lead24=correlation(load[:-24],available[24:]),
+        mean_netload_mw=float(np.mean(net)),
+        netload_ramp_up_p95_mw=float(np.quantile(np.maximum(ramp,0),.95)),
+        netload_ramp_up_p99_mw=float(np.quantile(np.maximum(ramp,0),.99)),
+        netload_24h_up_p95_mw=float(np.quantile(np.maximum(ramp24,0),.95)),
+        deficit_hours=int(np.sum(net>0)),
+        longest_low_resource_20pct_h=longest_true_run(available<.2*load),
+        longest_low_resource_50pct_h=longest_true_run(available<.5*load),
+        renewable_available_mwh=float(available.sum()))
+
+
+def assemble(rows, frozen, audit):
+    df=pd.DataFrame(rows)
+    if len(df)!=240 or df.duplicated(KEYS+["arm"]).any():
+        raise ValueError("Expected exactly 240 input-feature arm rows")
+    if len(frozen)!=120 or frozen.duplicated(KEYS).any():
+        raise ValueError("Frozen paired value design invalid")
+    if len(audit)!=120 or audit.duplicated(KEYS).any():
+        raise ValueError("Frozen seed audit invalid")
+    idx=df.pivot(index=KEYS,columns="arm",values=list(FEATURES)+["renewable_available_mwh"])
+    idx.columns=[f"{feature}__{arm}" for feature,arm in idx.columns]
+    idx=idx.reset_index()
+    out=frozen.merge(idx,on=KEYS,how="left",validate="one_to_one",indicator=True)
+    if len(out)!=120 or not out._merge.eq("both").all():
+        raise ValueError("Missing matched frozen values")
+    out=out.drop(columns="_merge")
+    for feature in FEATURES:
+        out[f"fleet_minus_potential__{feature}"]=(
+            out[f"{feature}__{ARMS[1]}"]-out[f"{feature}__{ARMS[0]}"])
+    if not np.allclose(out[f"renewable_available_mwh__{ARMS[1]}"],
+                       out[f"renewable_available_mwh__{ARMS[0]}"],rtol=1e-11):
+        raise ValueError("Annual total available-energy mismatch")
+    summary=[]
+    for (year,mode),g in out.groupby(["weather_year","mode"],sort=True):
+        if len(g)!=20: raise ValueError("Incomplete 20 seed stratum")
+        line=dict(weather_year=int(year),mode=mode,n_seeds=len(g),
+                  mean_value_effect=float(g.fleet_minus_potential.mean()))
+        for feature in FEATURES:
+            x=g[f"fleet_minus_potential__{feature}"].to_numpy(dtype=float)
+            y=g.fleet_minus_potential.to_numpy(dtype=float)
+            line[f"mean_delta__{feature}"]=float(np.mean(x))
+            line[f"corr_seed_value_delta__{feature}"]=correlation(y,x)
+        summary.append(line)
+    return out,pd.DataFrame(summary)
+
+
+def run(args):
+    frozen=pd.read_csv(args.frozen_pairs)
+    audit=pd.read_csv(args.frozen_audit)
+    wind,_,wc=reaggregate_years(args.wind_h5,args.wind_sc,"wind",
+                               args.county_shares,args.wind_ref,years=YEARS)
+    pv,_,pc=reaggregate_years(args.pv_h5,args.pv_sc,"pv",
+                             args.county_shares,args.pv_ref,years=YEARS)
+    if not wc.equals(pc):raise ValueError("Wind and PV source clocks differ")
+    verify_official_file(args.demand_h5)
+    with h5py.File(args.demand_h5,"r") as f:
+        base=f["2030"]
+        check_fixed_cst_native_labels(base["datetime"][:])
+        dc=pd.DatetimeIndex(pd.to_datetime([
+            v.decode() if isinstance(v,bytes) else str(v)
+            for v in base["datetime"][:]],utc=True))
+        if not wc.equals(dc):raise ValueError("Load source clock differs")
+        load=np.asarray(base[STATE][:],dtype=float)
+    peak=float(np.max(load))
+    rows=[]; hashes=[]
+    for year in YEARS:
+        tech={}
+        for scheme in DESIGNS:
+            w=modeled_hourly_cf(wind[(year,scheme,STATE)],HOUR)
+            p=normalized_pv_ac_cf(modeled_hourly_cf(pv[(year,scheme,STATE)],HOUR))
+            tech[scheme]=(w,p)
+        for mode in PERMUTATIONS:
+            for rep in range(20):
+                seed=seed_for(year,mode,rep)
+                index=permutation_indices(wc,mode,seed)
+                hash_value=provenance_hash(index)
+                key=dict(weather_year=year,mode=mode,replicate=rep,seed=seed)
+                hashes.append({**key,"permutation_sha256":hash_value})
+                pot,fleet,_=build_permuted_controls(*tech[POT],*tech[FLEET],index)
+                for arm,(cf,ratio) in zip(ARMS,(pot,fleet)):
+                    rows.append({**key,"arm":arm,**features(load,peak*ratio*cf)})
+    hashes=pd.DataFrame(hashes)
+    merged=hashes.merge(audit[KEYS+["permutation_sha256"]],on=KEYS,
+                        how="outer",validate="one_to_one",suffixes=("_replayed","_frozen"),indicator=True)
+    if len(merged)!=120 or not merged._merge.eq("both").all() or not (
+        merged.permutation_sha256_replayed==merged.permutation_sha256_frozen).all():
+        raise ValueError("Permutation provenance mismatch against frozen run")
+    paired,summary=assemble(rows,frozen,audit)
+    out=args.out;out.mkdir(parents=True,exist_ok=True)
+    pd.DataFrame(rows).to_csv(out/"idaho_input_240_arm_features.csv",index=False)
+    paired.to_csv(out/"idaho_input_120_paired_features.csv",index=False)
+    summary.to_csv(out/"idaho_input_6_stratum_summary.csv",index=False)
+    (out/"idaho_input_mechanism_manifest.json").write_text(json.dumps({
+        "status":"SOURCE_REPLAYED_INPUT_FEATURES_PASS",
+        "frozen_source_run":47594689093,
+        "arm_rows":len(rows),"pairs":len(paired),"strata":len(summary),
+        "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
+        "no_new_LPs":True,"causal_mechanism_established":False,
+        "source_interval_physics_verified":False},indent=2)+"\n")
+    print("PAPER_S_IDAHO_120_INPUT_FEATURE_PAIRS_PASS")
+    print(summary.to_string(index=False))
+
+
+def main():
+    p=argparse.ArgumentParser()
+    for key in ("wind_h5","pv_h5","wind_sc","pv_sc","county_shares",
+                "wind_ref","pv_ref","demand_h5","frozen_pairs","frozen_audit","out"):
+        p.add_argument("--"+key.replace("_","-"),type=Path,required=True)
+    run(p.parse_args())
+
+
+if __name__=="__main__":main()
