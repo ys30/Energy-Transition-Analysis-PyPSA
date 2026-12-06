@@ -20,7 +20,7 @@ def test_first_seed_reproduces_frozen_pilot_seed_contract():
 
 def test_paired_seed_effect_is_not_pooled_across_modes():
     rows=[]
-    for mode, fleet_o8 in (("week_blocks", 96.), ("month_stratified_days", 92.)):
+    for mode, fleet_o8 in (("week_blocks", 99.), ("month_stratified_days", 92.)):
         for rep in (0,1):
             seed=seed_for(2010, mode, rep)
             for arm, o8 in (("potential", 98.), ("fleet_both_tech_equal_energy", fleet_o8)):
