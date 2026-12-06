@@ -53,8 +53,11 @@ def permutation_indices(clock,mode,seed):
     # clock merely because 24h model blocks cross midnight.
     if clock.isna().any() or clock.has_duplicates or not clock.is_monotonic_increasing:
         raise ValueError("Invalid model-hour calendar chronology")
-    increments=np.diff(clock.asi8)
-    if len(increments)!=HOURS-1 or not np.all(increments==3600*10**9):
+    # pandas may store DatetimeIndex at s/ms/us/ns resolution. asi8 uses
+    # that native unit, so comparing it directly with nanoseconds is unsafe.
+    # Normalize to nanoseconds first, preserving timezone-aware instants.
+    increments=np.diff(clock.as_unit("ns").asi8)
+    if len(increments)!=HOURS-1 or not np.all(increments==pd.Timedelta(hours=1).value):
         raise ValueError("Clock must be 8760 contiguous physical hourly stamps")
     gen=np.random.default_rng(seed)
     days=np.arange(365).reshape(365,1)*24+np.arange(24)
