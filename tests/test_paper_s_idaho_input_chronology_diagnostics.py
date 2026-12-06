@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from energy_transition.paper_s_idaho_input_chronology_diagnostics import (
-    features, longest_true_run, deficit_episode_features, assemble, KEYS, ARMS, FEATURES,
+    features, longest_true_run, deficit_episode_features, surplus_deficit_adjacency, assemble, KEYS, ARMS, FEATURES,
 )
 from energy_transition.paper_s_idaho_chronology_seed_replication import seed_for
 from energy_transition.paper_s_idaho_chronology_intervention_pilot import HOURS, PERMUTATIONS
@@ -75,3 +75,32 @@ def test_episodes_no_cyclic_wrap_and_zero_edge_cases():
     assert deficit_episode_features([2.,2.,0.,0.,2.,2.])["net_deficit_events_2to8h"]==2
     with pytest.raises(ValueError,match="Invalid"):
         deficit_episode_features([1.,float("nan")])
+
+
+def test_surplus_window_excludes_deficit_and_does_not_wrap():
+    # 2h surplus immediately before a 3h episode, plus 9h event without surplus.
+    net=np.r_[-3.,-4.,2.,2.,2.,np.zeros(52),np.ones(9)]
+    a=surplus_deficit_adjacency(net)
+    assert a["adj_episode_count_2to8h"]==1
+    assert a["adj_episode_count_9to48h"]==1
+    assert a["adj_mean_prior_surplus_4h_2to8h_mwh"]==pytest.approx(7.)
+    assert a["adj_mean_prior_surplus_8h_2to8h_mwh"]==pytest.approx(7.)
+    assert a["adj_fraction_prior_surplus_4h_2to8h"]==pytest.approx(1.)
+    assert a["adj_mean_lag_last_surplus_48h_2to8h_h"]==pytest.approx(1.)
+    assert a["adj_mean_prior_surplus_48h_9to48h_mwh"]==pytest.approx(0.)
+    assert a["adj_fraction_any_surplus_48h_9to48h"]==0.
+    # A surplus at the last hour must not wrap to the first event.
+    b=surplus_deficit_adjacency(np.r_[np.ones(2),np.zeros(60),-50.])
+    assert b["adj_mean_prior_surplus_48h_2to8h_mwh"]==0.
+
+
+def test_adjacency_reuses_prior_surplus_only_as_descriptive_proxy():
+    # Overlapping lookback windows may refer to the SAME surplus hour.
+    # This is deliberately not a storage dispatch or usable-charge estimate.
+    net=np.r_[-10.,np.ones(2),0.,np.ones(2)]
+    a=surplus_deficit_adjacency(net)
+    assert a["adj_episode_count_2to8h"]==2
+    assert a["adj_mean_prior_surplus_8h_2to8h_mwh"]==pytest.approx(10.)
+    assert a["adj_fraction_prior_surplus_4h_2to8h"]==1.
+    with pytest.raises(ValueError,match="Invalid"):
+        surplus_deficit_adjacency([1.,float("inf")])
