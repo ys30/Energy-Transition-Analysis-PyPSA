@@ -140,6 +140,9 @@ jobs:
           assert m['hourly_audited_frozen_cases']==4
           assert m['lp_source_reproductions_for_hourly_audit']==4
           assert m['six_stratum_rep0_selected_arm_profiles']==12
+          assert m['all_120_pairs_selected_arm_profiles']==240
+          assert (p/'idaho_all_120_pairs_source_hourly.npz').is_file()
+          assert len(pd.read_csv(p/'idaho_all_120_pairs_source_profile_manifest.csv'))==240
           assert (p/'idaho_six_stratum_rep0_source_hourly.npz').is_file()
           assert len(pd.read_csv(p/'idaho_six_stratum_rep0_source_profile_manifest.csv'))==12
           assert len(pd.read_csv(p/'idaho_2011_month_rep0_4case_hourly_trace_audit.csv'))==4
