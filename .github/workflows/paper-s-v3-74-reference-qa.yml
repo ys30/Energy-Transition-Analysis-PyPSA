@@ -1,0 +1,58 @@
+name: Paper S bibliography 74 structural and manuscript v3 citation QA
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'docs/PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md'
+      - 'docs/PAPER_S_INTEGRATED_ENGLISH_MANUSCRIPT_V3_2026-12-07.md'
+      - 'scripts/check_paper_s_74_bibliography_structure.py'
+      - '.github/workflows/paper-s-v3-74-reference-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bibliography-and-editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit all 74 extracted reference formats, preserve source as historical
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/check_paper_s_74_bibliography_structure.py
+          python scripts/check_paper_s_74_bibliography_structure.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('docs/PAPER_S_V3_BIBLIOGRAPHY_74_MACHINE_QA_2026-12-07.json')
+          x=json.loads(p.read_text())
+          assert x['count']==74
+          assert x['complete_numbering'] is True
+          assert x['publisher_metadata_validated_by_this_script'] is False
+          assert '4' in x['flagged_entries']
+          assert 41 in x['entries_without_doi_link']
+          print('PAPER_S_74_STRUCTURE_AND_NONADMISSION_PASS')
+          PY
+      - name: Verify manuscript and SI population separation, citation scope
+        run: |
+          python scripts/check_paper_s_v3_editorial_integrity.py
+          python - <<'PY'
+          from pathlib import Path
+          main=Path('docs/PAPER_S_INTEGRATED_ENGLISH_MANUSCRIPT_V3_2026-12-07.md').read_text()
+          for label in ('Mallapragada et al., 2018','Kumler et al., 2019',
+                        'Roth & Schill, 2023','Mikofski et al., 2023'):
+              assert label in main
+          for doi in ('10.1016/j.energy.2018.08.015','10.1088/1748-9326/aaf935',
+                      '10.1016/j.isci.2023.107074','10.1109/JPHOTOV.2023.3238512'):
+              assert doi in main
+          assert '114/120' in main and '1,080' in main
+          print('PAPER_S_V3_TARGETED_CITATION_LINKS_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-v3-74-bibliography-structure-qa-not-publisher-certification
+          path: docs/PAPER_S_V3_BIBLIOGRAPHY_74_MACHINE_QA_2026-12-07.json
+          if-no-files-found: error
