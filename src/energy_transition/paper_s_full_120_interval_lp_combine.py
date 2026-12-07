@@ -66,6 +66,43 @@ def combine(root,out):
         raise ValueError("Frozen per-case baseline disagree with independently recalculated pair")
     if not np.isfinite(merged.assumed_interval_fleet_minus_potential).all():
         raise ValueError("Missing finite sensitivity values")
+    # The paired CSV is not sufficient evidence on its own: validate
+    # alternative pair values and all sign labels independently from the
+    # 480 original+conditional 4h/8h source-case records.
+    alt_recomputed=[]
+    for key,block in cases.groupby(KEYS,sort=True):
+        values={}
+        for arm in ("potential","fleet_both_tech_equal_energy"):
+            group=block.loc[block.arm.eq(arm)].set_index("duration_h")
+            delta=1000.*(float(group.loc[8,"storage_capacity_mwh"])-
+                          float(group.loc[4,"storage_capacity_mwh"]))
+            if delta<=0:
+                raise ValueError("Invalid added battery capacity")
+            values[arm]=(float(group.loc[4,"assumed_interval_objective_usd"])-
+                         float(group.loc[8,"assumed_interval_objective_usd"]))/delta
+        alt_recomputed.append(dict(zip(KEYS,key),
+            independently_recomputed_alternative_contrast=(
+                values["fleet_both_tech_equal_energy"]-values["potential"])))
+    alt=pd.DataFrame(alt_recomputed)
+    merged=merged.merge(alt,on=KEYS,how="outer",validate="one_to_one",indicator="alt_join")
+    if len(merged)!=120 or not merged.alt_join.eq("both").all():
+        raise ValueError("Alternative source four-LP pairing mismatch")
+    if (np.abs(merged.assumed_interval_fleet_minus_potential-
+               merged.independently_recomputed_alternative_contrast)>1e-8).any():
+        raise ValueError("Alternative pair disagree with independently recomputed LP objectives")
+    expected_original=merged.baseline_fleet_minus_potential>0.
+    expected_alt=merged.assumed_interval_fleet_minus_potential>0.
+    if ((merged.baseline_positive!=expected_original).any() or
+            (merged.alternative_positive!=expected_alt).any() or
+            (merged.sign_preserved!=(expected_original==expected_alt)).any()):
+        raise ValueError("Paired sign flags inconsistent with independently checked values")
+    if (np.abs((merged.assumed_interval_fleet_minus_potential-
+                merged.baseline_fleet_minus_potential)-
+               merged.alternative_minus_baseline_fleet_advantage)>1e-8).any():
+        raise ValueError("Paired change inconsistent with case values")
+    if ((merged.baseline_fleet_minus_potential.abs()<1e-10) |
+        (merged.assumed_interval_fleet_minus_potential.abs()<1e-10)).any():
+        raise ValueError("Near-zero paired contrast: nonbinary sign gate required")
     all_pairs=all_pairs.sort_values(KEYS).reset_index(drop=True)
     stats=[]
     for (year,mode),group in all_pairs.groupby(["weather_year","mode"],sort=True):
@@ -82,6 +119,8 @@ def combine(root,out):
     final=dict(status="PAPER_S_PHASE_XI_ALL_120_PAIRS_FROZEN_BASELINE_MATCHED",
         original_480_frozen_lp_run=47594689093,
         original_120_pair_frozen_reference_verified_via_shard_case_evidence=True,
+        alternative_120_pair_values_independently_recomputed=True,
+        sign_flags_and_changes_recomputed_from_lp_objectives=True,
         direct_frozen_120_pair_csv_redownloaded=False,
         n_weather_source_years=3,n_strata=6,n_randomization_pairs=120,
         baseline_lp_case_rows_read_only=480,new_conditional_lp_solutions=480,
