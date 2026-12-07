@@ -1,0 +1,43 @@
+name: Paper S manuscript v3 main and SI evidence consistency
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'docs/PAPER_S_INTEGRATED_ENGLISH_MANUSCRIPT_V3_2026-12-07.md'
+      - 'docs/PAPER_S_SUPPLEMENTARY_INFORMATION_V3_2026-12-07.md'
+      - 'scripts/check_paper_s_v3_editorial_integrity.py'
+      - '.github/workflows/paper-s-v3-manuscript-integrity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-main-si:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile editor gate and independently reconcile manuscript and SI
+        run: |
+          python -m py_compile scripts/check_paper_s_v3_editorial_integrity.py
+          python scripts/check_paper_s_v3_editorial_integrity.py
+      - name: Record editorial gate result and non-admission conditions
+        run: |
+          mkdir -p outputs
+          cat > outputs/paper_s_v3_editorial_qa_status.json <<'JSON'
+          {
+            "status": "PASS_INTERNAL_EDITORIAL_QA_ONLY",
+            "main": "docs/PAPER_S_INTEGRATED_ENGLISH_MANUSCRIPT_V3_2026-12-07.md",
+            "supplement": "docs/PAPER_S_SUPPLEMENTARY_INFORMATION_V3_2026-12-07.md",
+            "source_verified_results": "https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47904861122",
+            "external_physical_hourly_renewable_energy_verified": false,
+            "bibliography_verified": false,
+            "submission_ready": false
+          }
+          JSON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-v3-internal-editorial-qa
+          path: outputs/
