@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-12-07:** Final 120-pair cross-shard reconciliation has now passed. For accepted results and manuscript prose see [PAPER_S_PHASE_XI_FULL_120_INTERVAL_SENSITIVITY_VERIFIED_2026-12-07.md](PAPER_S_PHASE_XI_FULL_120_INTERVAL_SENSITIVITY_VERIFIED_2026-12-07.md), run [47904861122](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47904861122), and artifact [16097561897](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47904861122/artifacts/16097561897). The provisional account below records the historical before-recovery state only.
+
 # Paper S Phase XI — six independently successful LP shards, provisional cross-shard synthesis
 
 Date: 2026-12-07. **STATUS: ALL SIX SHARDS SUCCESS; 120-PAIR FINAL AGGREGATION NOT YET GREEN.** This report cites directly the separate shard job logs and artifacts; do not label the all-pairs consolidation verified until its own job passes.
