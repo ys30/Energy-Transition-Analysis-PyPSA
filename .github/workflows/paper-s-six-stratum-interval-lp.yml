@@ -1,0 +1,89 @@
+name: Paper S six-stratum seed-zero interval assumption 48 LPs
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_six_stratum_interval_lp.py'
+      - 'tests/test_paper_s_six_stratum_interval_lp.py'
+      - '.github/workflows/paper-s-six-stratum-interval-lp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  conditional-interval-lp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimum scientific LP and source-module dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'h5py>=3.10,<4' 'pytest>=8,<10'
+      - name: Preflight syntax and six-stratum design unit tests
+        run: |
+          python -m py_compile src/energy_transition/paper_s_six_stratum_interval_lp.py tests/test_paper_s_six_stratum_interval_lp.py
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_six_stratum_interval_lp.py tests/test_paper_s_four_case_interval_assumption_lp.py
+      - name: Wait for authenticated six-stratum original-source replay, fail closed
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 90); do
+            status="$(gh run view 47871027437 --repo "${GITHUB_REPOSITORY}" --json status --jq '.status')"
+            conclusion="$(gh run view 47871027437 --repo "${GITHUB_REPOSITORY}" --json conclusion --jq '.conclusion')"
+            if [ "$status" = completed ]; then
+              if [ "$conclusion" != success ]; then
+                echo "::error::Authenticated source replay failed: $conclusion"
+                exit 1
+              fi
+              echo "Verified upstream replay run 47871027437: success"
+              exit 0
+            fi
+            echo "Authenticated source replay still $status (check $attempt/90)"
+            sleep 30
+          done
+          echo "::error::Upstream source replay not complete within bounded check"
+          exit 1
+      - name: Download source-verified selected arms and original immutable LP evidence
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/selected /tmp/paper-s/frozen outputs
+          gh run download 47871027437 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-input-chronology-120-pairs --dir /tmp/paper-s/selected
+          gh run download 47594689093 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-chronology-480LP-seed-replication-checkpoint --dir /tmp/paper-s/frozen
+          test -s /tmp/paper-s/selected/idaho_six_stratum_rep0_source_hourly.npz
+          test -s /tmp/paper-s/selected/idaho_six_stratum_rep0_source_profile_manifest.csv
+          test -s /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv
+      - name: Re-solve 24 frozen LP references and 24 assumption variants
+        run: |
+          PYTHONPATH=src python -u -m energy_transition.paper_s_six_stratum_interval_lp \
+            --source-npz /tmp/paper-s/selected/idaho_six_stratum_rep0_source_hourly.npz \
+            --source-manifest /tmp/paper-s/selected/idaho_six_stratum_rep0_source_profile_manifest.csv \
+            --frozen-lp /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv \
+            --out outputs
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          p=Path('outputs')
+          m=json.loads((p/'paper_s_six_stratum_interval_sensitivity_manifest.json').read_text())
+          r=pd.read_csv(p/'paper_s_six_stratum_24case_lp_interval_audit.csv')
+          q=pd.read_csv(p/'paper_s_six_stratum_rep0_6paired_interval_value.csv')
+          assert m['status']=='SIX_STRATUM_REPLICATE_ZERO_CONDITIONAL_LP_SENSITIVITY_PASS'
+          assert len(r)==24 and len(q)==6
+          assert m['baseline_reproductions']==24 and m['hypothetical_lp_solutions']==24
+          assert not m['independently_verified_hour_integral']
+          assert not m['original_480_LP_modified']
+          print('PAPER_S_SIX_STRATUM_ASSUMPTION_ONLY_NOT_PHYSICAL_ADMISSION')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-s-six-stratum-24baseline-24assumption-lp
+          path: outputs/
+          if-no-files-found: warn
