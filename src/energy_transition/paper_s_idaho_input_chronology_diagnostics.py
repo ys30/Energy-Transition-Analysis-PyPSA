@@ -286,7 +286,9 @@ def run(args):
                             lp_trace.to_csv(outdir/f"lp_hourly_{tag}.csv",index=False)
                             greedy_trace.to_csv(outdir/f"greedy_hourly_{tag}.csv",index=False)
                             difference.to_csv(outdir/f"hourly_difference_{tag}.csv",index=False)
-    if len(hourly_audits)!=4:\n        raise ValueError("Required four preselected frozen hourly trace comparisons")\n    hashes=pd.DataFrame(hashes)
+    if len(hourly_audits)!=4:
+        raise ValueError("Required four preselected frozen hourly trace comparisons")
+    hashes=pd.DataFrame(hashes)
     merged=hashes.merge(audit[KEYS+["permutation_sha256"]],on=KEYS,
                         how="outer",validate="one_to_one",suffixes=("_replayed","_frozen"),indicator=True)
     if len(merged)!=120 or not merged._merge.eq("both").all() or not (
