@@ -1,4 +1,5 @@
 name: Paper S Phase VII controlled storage dispatch falsification
+# Dedicated synthetic benchmark; never downloads or changes the frozen 480-LP evidence.
 'on':
   push:
     branches: [paper-s-reeds2022-hourly-join-gates]
