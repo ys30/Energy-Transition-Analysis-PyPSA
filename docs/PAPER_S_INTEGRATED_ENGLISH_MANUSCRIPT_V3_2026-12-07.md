@@ -14,7 +14,7 @@ Long-duration storage is commonly assessed by comparing energy capacities at fix
 
 This study asks three related questions. First, how much do source-verified weather-year and county-weight choices change the incremental annual operating-cost avoidance from extending a hypothetical battery from four to eight hours? Second, do penetration and wind/PV mix modify the direction and scale of the modeled county-weight contrast? Third, which aspects of the modeled duration effect reflect source-hour conventions or imposed storage state-of-charge (SOC) horizons rather than independent physical evidence? We deliberately separate these sensitivity questions from real-world economic appraisal.
 
-The contribution is a source-authenticated, paired scenario experiment with explicit time, spatial-weight and numerical-convention gates, combined with a falsification-oriented SOC-horizon comparison. Results do not claim novelty from first proposing spatial validation, energy-only storage mechanisms, or multi-year optimization; a final journal-specific prior-art and bibliography review remains necessary.
+The contribution is a source-authenticated, paired scenario experiment with explicit time, spatial-weight and numerical-convention gates, combined with a falsification-oriented SOC-horizon comparison. Related literature has examined the sensitivity of electricity expansion to temporal model resolution (Mallapragada et al., 2018), interannual wind/solar variability (Kumler et al., 2019), and the effects of geographical balancing on storage requirements (Roth & Schill, 2023); none independently validates the specific mixed-vintage Idaho source-hour join assessed here. Results do not claim novelty from first proposing spatial validation, energy-only storage mechanisms, or multi-year optimization; a final journal-specific prior-art and bibliography review remains necessary.
 
 ## 2. Materials and methods
 
@@ -36,7 +36,7 @@ For each state, weather year, R, wind share and source-hour convention, both cou
 
 ### 2.4. Hour approximation, load-weather comparison and external scope
 
-Original source CF are instantaneous fixed-CST samples; endpoint-hold and trapezoidal point-to-hour approximations were tested separately. The historical-load paired 720-LP population and fixed-2030-load 720-LP population are retained as distinct cohorts. The authenticated 720×720 cross-panel control produced 720 objective matches, 240 duration triplets and 120 geographic comparisons; altering historical-load annual energy also alters peak-based installed power. This is **not a shape-only causal test**.
+Original source CF are instantaneous fixed-CST samples; endpoint-hold and trapezoidal point-to-hour approximations were tested separately. Sampling-rate and time-averaging sensitivity has been studied for solar-resource modeling (Mikofski et al., 2023), but that work cannot determine the physically correct integration of these original ReEDS v1 county CF arrays. The historical-load paired 720-LP population and fixed-2030-load 720-LP population are retained as distinct cohorts. The authenticated 720×720 cross-panel control produced 720 objective matches, 240 duration triplets and 120 geographic comparisons; altering historical-load annual energy also alters peak-based installed power. This is **not a shape-only causal test**.
 
 The 2023 EIA-930 Idaho Power (IPCO) source-shape comparison is restricted to a balancing authority with different spatial scope than Idaho statewide generation and to valid-hour/UTC reporting conditions; observed correlation is diagnostic, not generator fleet, energy-price or calibrated 2030 validation.
 
@@ -170,6 +170,10 @@ These six entries were cross-checked against accessible publisher and institutio
 - Kotzur, L., Markewitz, P., Robinius, M., & Stolten, D. (2018). Impact of different time series aggregation methods on optimal energy system design. *Renewable Energy*, 117, 474–487. https://doi.org/10.1016/j.renene.2017.10.017
 - Virtanen, P., Gommers, R., Oliphant, T. E., et al. (2020). SciPy 1.0: fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272. https://doi.org/10.1038/s41592-019-0686-2
 - Brown, T., Hörsch, J., & Schlachtberger, D. (2018). PyPSA: Python for Power System Analysis. *Journal of Open Research Software*, 6(1), 4. https://doi.org/10.5334/jors.188
+- Mallapragada, D. S., Papageorgiou, D. J., Venkatesh, A., Lara, C. L., & Grossmann, I. E. (2018). Impact of model resolution on scenario outcomes for electricity sector system expansion. *Energy*, 163, 1231–1244. https://doi.org/10.1016/j.energy.2018.08.015
+- Kumler, A., Carreño, I. L., Craig, M. T., Hodge, B.-M., Cole, W., & Brancucci, C. (2019). Inter-annual variability of wind and solar electricity generation and capacity values in Texas. *Environmental Research Letters*, 14(4), 044032. https://doi.org/10.1088/1748-9326/aaf935
+- Roth, A., & Schill, W.-P. (2023). Geographical balancing of wind power decreases storage needs in a 100% renewable European power sector. *iScience*, 26(7), 107074. https://doi.org/10.1016/j.isci.2023.107074
+- Mikofski, M. A., Holmgren, W. F., Newmiller, J., & Kharait, R. (2023). Effects of solar resource sampling rate and averaging interval on hourly modeling errors. *IEEE Journal of Photovoltaics*, 13(2), 202–207. https://doi.org/10.1109/JPHOTOV.2023.3238512
 
 ## Author and editorial release fields (to complete)
 
