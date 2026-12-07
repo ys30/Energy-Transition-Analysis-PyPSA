@@ -27,8 +27,8 @@ def test_equal_annual_energy_can_hide_mismatched_hours():
     # Move 1 MWh from the first discharge hour to the second, with
     # an adjusted SOC trajectory while preserving annual totals/terminal SOC.
     gr.loc[2,"storage_discharge_to_load_mwh"]-=1
-    gr.loc[3,"storage_discharge_to_load_mwh"]+=1
-    gr.loc[2,"soc_end_mwh"]+=1
+    gr.loc[4,"storage_discharge_to_load_mwh"]+=1
+    gr.loc[2:3,"soc_end_mwh"]+=1
     differences,metrics=compare_hourly(lp,gr,annual,annual,n_hours=6)
     assert metrics["hours_different_storage_discharge_to_load_mwh"]==2
     assert metrics["sum_abs_hourly_storage_discharge_to_load_mwh"]==pytest.approx(2.)
