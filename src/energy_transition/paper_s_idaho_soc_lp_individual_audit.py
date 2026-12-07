@@ -15,7 +15,7 @@ KEYS=["weather_year","mode","replicate","seed"]
 ARMS=("potential","fleet_both_tech_equal_energy")
 DURATIONS=(4,8)
 
-def audit(lp,greedy):
+def audit(lp,greedy, *, require_frozen_agreement=False, tolerance_mwh=1e-5):
     required=set(KEYS+["arm","duration_h","solver_status","storage_discharge_to_load_mwh",
                        "storage_charge_input_mwh","storage_terminal_soc_mwh",
                        "objective_illustrative_variable_usd","firm_generation_mwh"])
@@ -53,7 +53,7 @@ def audit(lp,greedy):
             line[f"mean_abs_{metric}_difference_mwh"]=float(np.mean(np.abs(x)))
             line[f"number_{metric}_differences_gt_1e_5"]=int(np.sum(np.abs(x)>1e-5))
         summary.append(line)
-    return merged.drop(columns="_merge"),pd.DataFrame(summary)
+    if require_frozen_agreement:\n        for metric in ("discharge","charge","terminal_soc"):\n            max_difference=float(np.max(np.abs(merged[f"greedy_minus_lp_{metric}_mwh"].to_numpy(dtype=float))))\n            if not np.isfinite(max_difference) or max_difference>tolerance_mwh:\n                raise ValueError(f"Frozen agreement drift for {metric}: {max_difference} MWh")\n    return merged.drop(columns="_merge"),pd.DataFrame(summary)
 
 
 def main():
@@ -63,7 +63,7 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True)
-    detail,summary=audit(pd.read_csv(a.lp),pd.read_csv(a.greedy))
+    detail,summary=audit(pd.read_csv(a.lp),pd.read_csv(a.greedy),require_frozen_agreement=True)
     detail.to_csv(a.out/"greedy_vs_lp_480_individual_comparisons.csv",index=False)
     summary.to_csv(a.out/"greedy_vs_lp_6_stratum_audit.csv",index=False)
     (a.out/"greedy_vs_lp_comparison_manifest.json").write_text(json.dumps({
@@ -71,7 +71,7 @@ def main():
         "individual_cases":len(detail),"strata":len(summary),
         "greedy_optimality_not_asserted":True,
         "greedy_cyclic_terminal_equivalence_not_asserted":True,
-        "comparison_only_no_new_lp_solved":True},indent=2)+"\n")
+        "comparison_only_no_new_lp_solved":True,\n        "strict_frozen_charge_discharge_soc_agreement_gate_mwh":1e-5},indent=2)+"\n")
     print("PAPER_S_PHASE_VI_GREEDY_480_CASE_AUDIT")
     print(summary.to_string(index=False))
 
