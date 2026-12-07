@@ -18,7 +18,7 @@ name: Paper S Idaho independently replayed input chronology diagnostics
       - 'tests/test_paper_s_idaho_hourly_trace_audit.py'
       - '.github/workflows/paper-s-idaho-input-chronology-diagnostics.yml'
   workflow_dispatch:
-  # Replay original input data; do not start any LP solve.
+  # Replay original input data and four frozen LP traces; do not create new scientific baseline.
 permissions:
   contents: read
   actions: read
@@ -112,7 +112,7 @@ jobs:
           assert m['status']=='PASS_SOURCE_LP_PAIRED_SEED_SWEEP'
           assert m['LPs']==480 and m['paired_effects']==120
           PY
-      - name: Replay native hourly source inputs without any LP solve
+      - name: Replay 120 source profiles, archive six selected strata and reconstruct four frozen LP traces
         run: |
           PYTHONPATH=src python -u -m energy_transition.paper_s_idaho_input_chronology_diagnostics \
             --wind-h5 /tmp/paper-s/wind.h5 --pv-h5 /tmp/paper-s/pv.h5 \
@@ -139,6 +139,9 @@ jobs:
           assert len(pd.read_csv(p/'idaho_input_120_paired_features.csv'))==120
           assert m['hourly_audited_frozen_cases']==4
           assert m['lp_source_reproductions_for_hourly_audit']==4
+          assert m['six_stratum_rep0_selected_arm_profiles']==12
+          assert (p/'idaho_six_stratum_rep0_source_hourly.npz').is_file()
+          assert len(pd.read_csv(p/'idaho_six_stratum_rep0_source_profile_manifest.csv'))==12
           assert len(pd.read_csv(p/'idaho_2011_month_rep0_4case_hourly_trace_audit.csv'))==4
           print('PAPER_S_INPUT_TIME_FEATURES_VERIFIED')
           PY
