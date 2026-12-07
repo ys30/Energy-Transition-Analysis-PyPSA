@@ -53,7 +53,12 @@ def audit(lp,greedy, *, require_frozen_agreement=False, tolerance_mwh=1e-5):
             line[f"mean_abs_{metric}_difference_mwh"]=float(np.mean(np.abs(x)))
             line[f"number_{metric}_differences_gt_1e_5"]=int(np.sum(np.abs(x)>1e-5))
         summary.append(line)
-    if require_frozen_agreement:\n        for metric in ("discharge","charge","terminal_soc"):\n            max_difference=float(np.max(np.abs(merged[f"greedy_minus_lp_{metric}_mwh"].to_numpy(dtype=float))))\n            if not np.isfinite(max_difference) or max_difference>tolerance_mwh:\n                raise ValueError(f"Frozen agreement drift for {metric}: {max_difference} MWh")\n    return merged.drop(columns="_merge"),pd.DataFrame(summary)
+    if require_frozen_agreement:
+        for metric in ("discharge","charge","terminal_soc"):
+            max_difference=float(np.max(np.abs(merged[f"greedy_minus_lp_{metric}_mwh"].to_numpy(dtype=float))))
+            if not np.isfinite(max_difference) or max_difference>tolerance_mwh:
+                raise ValueError(f"Frozen agreement drift for {metric}: {max_difference} MWh")
+    return merged.drop(columns="_merge"),pd.DataFrame(summary)
 
 
 def main():
@@ -71,7 +76,9 @@ def main():
         "individual_cases":len(detail),"strata":len(summary),
         "greedy_optimality_not_asserted":True,
         "greedy_cyclic_terminal_equivalence_not_asserted":True,
-        "comparison_only_no_new_lp_solved":True,\n        "strict_frozen_charge_discharge_soc_agreement_gate_mwh":1e-5},indent=2)+"\n")
+        "comparison_only_no_new_lp_solved":True,
+        "strict_frozen_charge_discharge_soc_agreement_gate_mwh":1e-5},indent=2)+"
+")
     print("PAPER_S_PHASE_VI_GREEDY_480_CASE_AUDIT")
     print(summary.to_string(index=False))
 
