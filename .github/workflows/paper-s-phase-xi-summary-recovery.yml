@@ -1,0 +1,57 @@
+name: Paper S Phase XI recover 120-pair summary from successful six shards
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_full_120_interval_lp_combine.py'
+      - '.github/workflows/paper-s-phase-xi-summary-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  final-summary-from-six-passed-shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install scientific aggregation dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'h5py>=3.10,<4'
+      - name: Retrieve six already successful Phase XI 80-case source-LP shards
+        run: |
+          set -euo pipefail
+          mkdir -p shards outputs
+          gh run download 47891963349 --repo "${GITHUB_REPOSITORY}" \
+            --pattern 'paper-s-phase-xi-*' --dir shards
+          test "$(find shards -name 'phase_xi_paired_*.csv' | wc -l)" -eq 6
+          test "$(find shards -name 'phase_xi_lp_cases_*.csv' | wc -l)" -eq 6
+      - name: Independently recompute all original contrasts from read-only 480 frozen case summaries
+        run: |
+          PYTHONPATH=src python -u -m energy_transition.paper_s_full_120_interval_lp_combine \
+            --shards shards --out outputs
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          p=Path('outputs')
+          d=json.loads((p/'paper_s_phase_xi_manifest.json').read_text())
+          v=pd.read_csv(p/'paper_s_phase_xi_full_120_paired_interval_effects.csv')
+          assert len(v)==120 and d['n_randomization_pairs']==120
+          assert d['new_conditional_lp_solutions']==480
+          assert d['original_120_pair_frozen_reference_verified_via_shard_case_evidence']
+          assert d['maximum_abs_frozen_baseline_discrepancy']<1e-8
+          assert not d['physical_hour_ending_renewable_join_admitted']
+          print('PHASE_XI_120_SOURCE_FROZEN_VALUE_PAIR_AGREEMENT_PASS')
+          PY
+      - name: Archive verified all-120 conditional results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-phase-xi-120pair-summary-recovered
+          path: outputs/
+          if-no-files-found: warn
