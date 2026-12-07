@@ -13,7 +13,7 @@ permissions:
 jobs:
   conditional-interval-lp:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 210
     env:
       GH_TOKEN: ${{ github.token }}
       OPENBLAS_NUM_THREADS: '1'
@@ -32,7 +32,7 @@ jobs:
       - name: Wait for authenticated six-stratum original-source replay, fail closed
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 180); do
             status="$(gh run view 47871027437 --repo "${GITHUB_REPOSITORY}" --json status --jq '.status')"
             conclusion="$(gh run view 47871027437 --repo "${GITHUB_REPOSITORY}" --json conclusion --jq '.conclusion')"
             if [ "$status" = completed ]; then
@@ -43,8 +43,8 @@ jobs:
               echo "Verified upstream replay run 47871027437: success"
               exit 0
             fi
-            echo "Authenticated source replay still $status (check $attempt/90)"
-            sleep 30
+            echo "Authenticated source replay still $status (check $attempt/180)"
+            sleep 60
           done
           echo "::error::Upstream source replay not complete within bounded check"
           exit 1
