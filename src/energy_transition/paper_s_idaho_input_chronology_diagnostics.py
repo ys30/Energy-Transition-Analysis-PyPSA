@@ -238,7 +238,7 @@ def run(args):
         if not wc.equals(dc):raise ValueError("Load source clock differs")
         load=np.asarray(base[STATE][:],dtype=float)
     peak=float(np.max(load))
-    rows=[]; hashes=[]; hourly_audits=[]
+    rows=[]; hashes=[]; hourly_audits=[]; selected_source_profiles={}; selected_source_hashes=[]
     for year in YEARS:
         tech={}
         for scheme in DESIGNS:
@@ -255,6 +255,12 @@ def run(args):
                 pot,fleet,_=build_permuted_controls(*tech[POT],*tech[FLEET],index)
                 for arm,(cf,ratio) in zip(ARMS,(pot,fleet)):
                     rows.append({**key,"arm":arm,**features(load,peak*ratio*cf)})
+                    if rep==0:
+                        label=f"{year}__{mode}__{arm}"
+                        selected_source_profiles[label]=np.asarray(peak*ratio*cf,dtype=np.float64)
+                        selected_source_hashes.append({**key,"arm":arm,
+                            "permutation_sha256":hash_value,
+                            "available_mwh":float(np.asarray(peak*ratio*cf).sum())})
                     # Preselected frozen replicate: four source LP reconstructions
                     # for a single weather-year/mode/seed, not new trials.
                     if year==2011 and mode=="month_stratified_days" and rep==0:
@@ -288,6 +294,15 @@ def run(args):
                             difference.to_csv(outdir/f"hourly_difference_{tag}.csv",index=False)
     if len(hourly_audits)!=4:
         raise ValueError("Required four preselected frozen hourly trace comparisons")
+    if len(selected_source_profiles)!=12 or len(selected_source_hashes)!=12:
+        raise ValueError("Incomplete selected six-stratum two-arm source profiles")
+    source_dir=args.out
+    source_dir.mkdir(parents=True,exist_ok=True)
+    np.savez_compressed(source_dir/"idaho_six_stratum_rep0_source_hourly.npz",
+                        demand_mwh=np.asarray(load,dtype=np.float64),
+                        **selected_source_profiles)
+    pd.DataFrame(selected_source_hashes).to_csv(
+        source_dir/"idaho_six_stratum_rep0_source_profile_manifest.csv",index=False)
     hashes=pd.DataFrame(hashes)
     merged=hashes.merge(audit[KEYS+["permutation_sha256"]],on=KEYS,
                         how="outer",validate="one_to_one",suffixes=("_replayed","_frozen"),indicator=True)
@@ -307,6 +322,7 @@ def run(args):
         "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
         "no_new_LPs":False,"lp_source_reproductions_for_hourly_audit":4,
         "not_new_independent_lp_trials":True,"hourly_audited_frozen_cases":4,
+        "six_stratum_rep0_selected_arm_profiles":12,
         "causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
