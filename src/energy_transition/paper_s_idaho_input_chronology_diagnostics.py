@@ -238,7 +238,7 @@ def run(args):
         if not wc.equals(dc):raise ValueError("Load source clock differs")
         load=np.asarray(base[STATE][:],dtype=float)
     peak=float(np.max(load))
-    rows=[]; hashes=[]; hourly_audits=[]; selected_source_profiles={}; selected_source_hashes=[]
+    rows=[]; hashes=[]; hourly_audits=[]; selected_source_profiles={}; selected_source_hashes=[]; all_source_profiles={}; all_source_hashes=[]
     for year in YEARS:
         tech={}
         for scheme in DESIGNS:
@@ -255,6 +255,12 @@ def run(args):
                 pot,fleet,_=build_permuted_controls(*tech[POT],*tech[FLEET],index)
                 for arm,(cf,ratio) in zip(ARMS,(pot,fleet)):
                     rows.append({**key,"arm":arm,**features(load,peak*ratio*cf)})
+                    full_label=f"{year}__{mode}__rep{rep}__{arm}"
+                    all_source_profiles[full_label]=np.asarray(peak*ratio*cf,dtype=np.float64)
+                    all_source_hashes.append({**key,"arm":arm,
+                        "permutation_sha256":hash_value,
+                        "available_mwh":float(np.asarray(peak*ratio*cf).sum()),
+                        "profile_key":full_label})
                     if rep==0:
                         label=f"{year}__{mode}__{arm}"
                         selected_source_profiles[label]=np.asarray(peak*ratio*cf,dtype=np.float64)
@@ -294,6 +300,17 @@ def run(args):
                             difference.to_csv(outdir/f"hourly_difference_{tag}.csv",index=False)
     if len(hourly_audits)!=4:
         raise ValueError("Required four preselected frozen hourly trace comparisons")
+    if len(all_source_profiles)!=240 or len(all_source_hashes)!=240:
+        raise ValueError("Incomplete source profile coverage for frozen 120 pairs")
+    all_dir=args.out
+    all_dir.mkdir(parents=True,exist_ok=True)
+    # 240 profiles are the 120 source-verified randomizations x two arms.
+    # Not source-certified hour-integrated renewable generation.
+    np.savez_compressed(all_dir/"idaho_all_120_pairs_source_hourly.npz",
+                        demand_mwh=np.asarray(load,dtype=np.float64),
+                        **all_source_profiles)
+    pd.DataFrame(all_source_hashes).to_csv(
+        all_dir/"idaho_all_120_pairs_source_profile_manifest.csv",index=False)
     if len(selected_source_profiles)!=12 or len(selected_source_hashes)!=12:
         raise ValueError("Incomplete selected six-stratum two-arm source profiles")
     source_dir=args.out
@@ -323,6 +340,7 @@ def run(args):
         "no_new_LPs":False,"lp_source_reproductions_for_hourly_audit":4,
         "not_new_independent_lp_trials":True,"hourly_audited_frozen_cases":4,
         "six_stratum_rep0_selected_arm_profiles":12,
+        "all_120_pairs_selected_arm_profiles":240,
         "causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
