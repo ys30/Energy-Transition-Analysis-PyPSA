@@ -1,0 +1,70 @@
+name: Paper S four-case interval-assumption LP sensitivity
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_four_case_interval_assumption_lp.py'
+      - 'tests/test_paper_s_four_case_interval_assumption_lp.py'
+      - '.github/workflows/paper-s-four-case-interval-lp-sensitivity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controlled-source-interval-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install exact scientific LP dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'pytest>=8,<10'
+      - name: Compile and validate boundary handling
+        run: |
+          python -m py_compile src/energy_transition/paper_s_four_case_interval_assumption_lp.py tests/test_paper_s_four_case_interval_assumption_lp.py
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_four_case_interval_assumption_lp.py
+      - name: Retrieve source-reconstructed 8760-hour profiles and immutable original 480 LP records
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/trace /tmp/paper-s/frozen outputs
+          gh run download 47760857748 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-input-chronology-120-pairs --dir /tmp/paper-s/trace
+          gh run download 47594689093 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-chronology-480LP-seed-replication-checkpoint --dir /tmp/paper-s/frozen
+          test -s /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv
+          test -s /tmp/paper-s/trace/lp_hourly_2011_month_rep0_fleet_both_tech_equal_energy_8h.csv
+      - name: Reproduce four frozen LP objectives, then optimize four assumed-interval scenarios
+        run: |
+          PYTHONPATH=src python -u -m energy_transition.paper_s_four_case_interval_assumption_lp \
+            --input /tmp/paper-s/trace \
+            --frozen-lp /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv \
+            --out outputs
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          p=Path('outputs')
+          df=pd.read_csv(p/'paper_s_four_case_interval_assumption_lp_audit.csv')
+          m=json.loads((p/'paper_s_four_case_interval_assumption_lp_manifest.json').read_text())
+          assert len(df)==4
+          assert set(df.duration_h)=={4,8}
+          assert len(set(df.arm))==2
+          assert m['status']=='CONTROLLED_INTEGRATION_ASSUMPTION_LP_REPLAY_PASS'
+          assert m['reproduced_frozen_cases']==4 and m['reoptimized_hypothetical_cases']==4
+          assert m['publisher_authorized_hourly_energy_integral'] is False
+          assert m['independent_physical_energy_validation'] is False
+          print('PAPER_S_INTERVAL_MODEL_SENSITIVITY_ONLY_NOT_PHYSICAL_SOURCE_ADMISSION')
+          PY
+      - name: Archive completed and partial output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-four-case-point-vs-trapezoid-lp-sensitivity
+          path: outputs/
+          if-no-files-found: warn
