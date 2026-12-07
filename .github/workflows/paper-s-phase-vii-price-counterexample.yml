@@ -1,0 +1,45 @@
+name: Paper S Phase VII controlled storage dispatch falsification
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_phase_vii_price_counterexample.py'
+      - 'tests/test_paper_s_phase_vii_price_counterexample.py'
+      - '.github/workflows/paper-s-phase-vii-price-counterexample.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  counterexample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install small optimization test dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'scipy>=1.11,<2' 'pytest>=8,<10'
+      - name: Syntax check and independent SciPy HiGHS regression tests
+        run: |
+          python -m py_compile src/energy_transition/paper_s_phase_vii_price_counterexample.py tests/test_paper_s_phase_vii_price_counterexample.py
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_phase_vii_price_counterexample.py
+      - name: Save transparent controlled-results JSON
+        run: |
+          mkdir -p outputs
+          PYTHONPATH=src python -m energy_transition.paper_s_phase_vii_price_counterexample > outputs/paper_s_phase_vii_controlled_value_comparison.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('outputs/paper_s_phase_vii_controlled_value_comparison.json').read_text())
+          assert abs(d['late_expensive_deficit']['improvement']-18)<1e-6
+          assert abs(d['flat_deficit_value']['improvement'])<1e-6
+          assert all(abs(x['terminal_soc_greedy'])<1e-7 and abs(x['terminal_soc_optimal'])<1e-7 for x in d.values())
+          print('PAPER_S_PHASE_VII_CONTROLLED_COUNTEREXAMPLE_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-s-phase-vii-controlled-price-counterexample
+          path: outputs/
+          if-no-files-found: warn
