@@ -1,0 +1,65 @@
+name: Paper S Phase VIII frozen hourly trace report
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - '.github/workflows/paper-s-phase-viii-hourly-report.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize-hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download completed authenticated phase VIII trace audit
+        run: |
+          mkdir -p data outputs
+          gh run download 47760857748 --repo "${GITHUB_REPOSITORY}" --name paper-s-idaho-input-chronology-120-pairs --dir data
+          test -s data/idaho_2011_month_rep0_4case_hourly_trace_audit.csv
+      - name: Print exact four-case hourly discrepancy metrics and conservation
+        run: |
+          python -m pip install 'pandas>=2,<3' 'numpy>=1.24,<3'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          import pandas as pd
+          p=Path('data')
+          df=pd.read_csv(p/'idaho_2011_month_rep0_4case_hourly_trace_audit.csv')
+          assert len(df)==4
+          assert set(df.arm)=={'potential','fleet_both_tech_equal_energy'}
+          assert set(df.duration_h)=={4,8}
+          for _,r in df.iterrows():
+              tag=f"2011_month_rep0_{r['arm']}_{r['duration_h']}h"
+              lp=pd.read_csv(p/f'lp_hourly_{tag}.csv')
+              gr=pd.read_csv(p/f'greedy_hourly_{tag}.csv')
+              dif=pd.read_csv(p/f'hourly_difference_{tag}.csv')
+              assert len(lp)==len(gr)==len(dif)==8760
+              assert len(set(lp.local_hour_id))==8760
+              for col in ['storage_charge_input_mwh','storage_discharge_to_load_mwh']:
+                  assert abs(float(lp[col].sum()-gr[col].sum()))<1e-5
+              assert abs(float(lp.soc_end_mwh.iloc[-1]))<1e-5
+              assert abs(float(gr.soc_end_mwh.iloc[-1]))<1e-5
+          interesting=['weather_year','mode','replicate','seed','arm','duration_h']
+          interesting += [k for k in df.columns if k.startswith('hours_different_') or k.startswith('max_abs_hourly_') or k.startswith('sum_abs_hourly_') or k.startswith('greedy_minus_lp_annual_') or k.endswith('terminal_soc_mwh')]
+          view=df[interesting]
+          print('PAPER_S_PHASE_VIII_4CASE_HOURLY_REPORT_VERIFIED')
+          print(view.to_string(index=False))
+          view.to_csv('outputs/paper_s_phase_viii_four_case_hourly_discrepancies.csv',index=False)
+          (Path('outputs')/'phase_viii_report_manifest.json').write_text(json.dumps({'status':'PASS_FROZEN_REPLAY_HOURLY_REPORT','replayed_cases':4,'hourly_rows_per_case':8760,'source_run':47760857748,'new_LP_solutions':0},indent=2)+'\\n')
+          PY
+      - name: Save compact report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-phase-viii-four-case-hourly-report
+          path: outputs/
+          if-no-files-found: warn
