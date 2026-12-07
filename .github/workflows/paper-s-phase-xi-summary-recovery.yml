@@ -6,6 +6,7 @@ name: Paper S Phase XI recover 120-pair summary from successful six shards
     paths:
       - 'src/energy_transition/paper_s_full_120_interval_lp_combine.py'
       - '.github/workflows/paper-s-phase-xi-summary-recovery.yml'
+      - 'tests/test_paper_s_full_120_interval_lp_combine.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +24,10 @@ jobs:
           python-version: '3.11'
       - name: Install scientific aggregation dependencies
         run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'h5py>=3.10,<4'
+      - name: Test complete six-shard reconciliation and fail-closed tampering offline
+        run: |
+          python -m pip install 'pytest>=8,<10'
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_full_120_interval_lp_combine.py
       - name: Retrieve six already successful Phase XI 80-case source-LP shards
         run: |
           set -euo pipefail
@@ -44,6 +49,8 @@ jobs:
           v=pd.read_csv(p/'paper_s_phase_xi_full_120_paired_interval_effects.csv')
           assert len(v)==120 and d['n_randomization_pairs']==120
           assert d['new_conditional_lp_solutions']==480
+          assert d['alternative_120_pair_values_independently_recomputed']
+          assert d['sign_flags_and_changes_recomputed_from_lp_objectives']
           assert d['original_120_pair_frozen_reference_verified_via_shard_case_evidence']
           assert d['maximum_abs_frozen_baseline_discrepancy']<1e-8
           assert not d['physical_hour_ending_renewable_join_admitted']
