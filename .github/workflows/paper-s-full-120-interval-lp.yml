@@ -1,0 +1,95 @@
+name: Paper S Phase XI full 120-pair interval assumption LP sensitivity
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_full_120_interval_lp.py'
+      - 'tests/test_paper_s_full_120_interval_lp.py'
+      - '.github/workflows/paper-s-full-120-interval-lp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  full-120-pairs:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {year: 2010, mode: week_blocks}
+          - {year: 2010, mode: month_stratified_days}
+          - {year: 2011, mode: week_blocks}
+          - {year: 2011, mode: month_stratified_days}
+          - {year: 2012, mode: week_blocks}
+          - {year: 2012, mode: month_stratified_days}
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install source LP dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'h5py>=3.10,<4' 'pytest>=8,<10'
+      - name: Fixed-design and source-time test gates
+        run: |
+          python -m py_compile src/energy_transition/paper_s_full_120_interval_lp.py tests/test_paper_s_full_120_interval_lp.py
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_full_120_interval_lp.py tests/test_paper_s_four_case_interval_assumption_lp.py
+      - name: Wait for full authenticated 240 arm source replay
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 180); do
+            status="$(gh run view 47891692714 --repo "${GITHUB_REPOSITORY}" --json status --jq '.status')"
+            conclusion="$(gh run view 47891692714 --repo "${GITHUB_REPOSITORY}" --json conclusion --jq '.conclusion')"
+            if [ "$status" = completed ]; then
+              test "$conclusion" = success || { echo "::error::Upstream authenticated input replay failed"; exit 1; }
+              exit 0
+            fi
+            echo "Source replay $status; check $attempt/180"
+            sleep 45
+          done
+          echo "::error::Authenticated source replay not available"; exit 1
+      - name: Download immutable 480 original LP records and 240 source arm traces
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/selected /tmp/paper-s/frozen outputs
+          gh run download 47891692714 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-input-chronology-120-pairs --dir /tmp/paper-s/selected
+          gh run download 47594689093 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-chronology-480LP-seed-replication-checkpoint --dir /tmp/paper-s/frozen
+          test -s /tmp/paper-s/selected/idaho_all_120_pairs_source_hourly.npz
+          test -s /tmp/paper-s/selected/idaho_all_120_pairs_source_profile_manifest.csv
+          test -s /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv
+      - name: Optimize exactly 80 conditional LPs for stratum
+        run: |
+          PYTHONPATH=src python -u -m energy_transition.paper_s_full_120_interval_lp \
+            --source-npz /tmp/paper-s/selected/idaho_all_120_pairs_source_hourly.npz \
+            --source-manifest /tmp/paper-s/selected/idaho_all_120_pairs_source_profile_manifest.csv \
+            --frozen-lp /tmp/paper-s/frozen/idaho_chronology_seed_lp.csv \
+            --year ${{ matrix.year }} --mode "${{ matrix.mode }}" --out outputs
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          f=next(Path('outputs').glob('phase_xi_manifest_*.json'))
+          m=json.loads(f.read_text())
+          assert m['status']=='PHASE_XI_STRATUM_CONDITIONAL_SENSITIVITY_PASS'
+          assert m['n_seed_pairs']==20
+          assert m['new_assumption_lp_solutions']==80
+          assert not m['physically_integrated_hourly_wind_pv_verified']
+          assert not m['original_480_LP_modified']
+          assert len(pd.read_csv(next(Path('outputs').glob('phase_xi_lp_cases_*.csv'))))==80
+          assert len(pd.read_csv(next(Path('outputs').glob('phase_xi_paired_*.csv'))))==20
+          print('PHASE_XI_20_MATCHED_PAIR_SHARD_VERIFIED',m['weather_year'],m['mode'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-s-phase-xi-${{ matrix.year }}-${{ matrix.mode }}
+          path: outputs/
+          if-no-files-found: warn
