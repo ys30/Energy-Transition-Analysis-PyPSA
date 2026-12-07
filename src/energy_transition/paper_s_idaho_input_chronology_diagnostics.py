@@ -296,7 +296,8 @@ def run(args):
         raise ValueError("Permutation provenance mismatch against frozen run")
     paired,summary=assemble(rows,frozen,audit)
     out=args.out;out.mkdir(parents=True,exist_ok=True)
-    pd.DataFrame(hourly_audits).to_csv(out/"idaho_2011_month_rep0_4case_hourly_trace_audit.csv",index=False)\n    pd.DataFrame(rows).to_csv(out/"idaho_input_240_arm_features.csv",index=False)
+    pd.DataFrame(hourly_audits).to_csv(out/"idaho_2011_month_rep0_4case_hourly_trace_audit.csv",index=False)
+    pd.DataFrame(rows).to_csv(out/"idaho_input_240_arm_features.csv",index=False)
     paired.to_csv(out/"idaho_input_120_paired_features.csv",index=False)
     summary.to_csv(out/"idaho_input_6_stratum_summary.csv",index=False)
     (out/"idaho_input_mechanism_manifest.json").write_text(json.dumps({
@@ -304,7 +305,9 @@ def run(args):
         "frozen_source_run":47594689093,
         "arm_rows":len(rows),"pairs":len(paired),"strata":len(summary),
         "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
-        "no_new_LPs":False,"lp_source_reproductions_for_hourly_audit":4,\n        "not_new_independent_lp_trials":True,"hourly_audited_frozen_cases":4,\n        "causal_mechanism_established":False,
+        "no_new_LPs":False,"lp_source_reproductions_for_hourly_audit":4,
+        "not_new_independent_lp_trials":True,"hourly_audited_frozen_cases":4,
+        "causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
         "battery_charge_feasibility_tested":True,
