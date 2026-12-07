@@ -1,0 +1,77 @@
+name: Paper S publisher instantaneous versus hour-ending demand sensitivity
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'src/energy_transition/paper_s_source_instantaneous_integration_audit.py'
+      - 'tests/test_paper_s_source_instantaneous_integration_audit.py'
+      - '.github/workflows/paper-s-source-hour-integration-sensitivity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publisher-hour-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install scientific reporting prerequisites
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'pytest>=8,<10'
+      - name: Check syntax and nonwrapping source-integration tests
+        run: |
+          python -m py_compile src/energy_transition/paper_s_source_instantaneous_integration_audit.py tests/test_paper_s_source_instantaneous_integration_audit.py
+          PYTHONPATH=src python -m pytest -q tests/test_paper_s_source_instantaneous_integration_audit.py
+      - name: Retrieve previously authenticated exact original-source reconstructed hourly inputs
+        run: |
+          mkdir -p data outputs
+          gh run download 47760857748 --repo "${GITHUB_REPOSITORY}" \
+            --name paper-s-idaho-input-chronology-120-pairs \
+            --dir data
+          test -s data/lp_hourly_2011_month_rep0_potential_4h.csv
+          test -s data/lp_hourly_2011_month_rep0_fleet_both_tech_equal_energy_4h.csv
+      - name: Report sensitivity, explicitly reject physical hour-energy admission
+        run: |
+          PYTHONPATH=src python - <<'PY'
+          import json
+          from pathlib import Path
+          from energy_transition.paper_s_source_instantaneous_integration_audit import summarize_archived_reconstruction
+          df=summarize_archived_reconstruction('data')
+          assert len(df)==2
+          assert df.n_comparable_ending_hours.eq(8759).all()
+          assert df.n_synthetic_24h_block_boundaries.eq(364).all()
+          assert df.linear_interpolation_is_physical_hour_energy_verified.eq(False).all()
+          df.to_csv('outputs/paper_s_2011_source_point_integration_sensitivity.csv',index=False)
+          manifest=dict(
+            status='PASS_ASSUMPTION_SENSITIVITY_ONLY',
+            original_replay_run=47760857748,
+            published_wind_CF='instantaneous samples on hour (fixed CST)',
+            published_PV_CF='instantaneous samples on hour (fixed CST)',
+            published_2030_demand='hour-ending [MWh/h] (fixed CST)',
+            instant_samples_to_ending_intervals_admitted=False,
+            publisher_approved_integration_method=False,
+            sensitivity_scope='2011 month-stratified seed0 two arms; source-permuted 24h blocks',
+            first_ending_hour_excluded=True,
+            independent_physical_energy_integral_verified=False,
+            original_frozen_480_LP_modified=False,
+          )
+          Path('outputs/source_hour_admission_manifest.json').write_text(json.dumps(manifest,indent=2)+chr(10))
+          print('PAPER_S_INSTANTANEOUS_TO_HOUR_ENDING_ASSUMPTION_SENSITIVITY_PASS')
+          print(df[['arm','point_hold_total_mwh','hypothetical_linear_total_mwh',
+                    'hypothetical_linear_minus_point_total_mwh','relative_total_change_vs_point',
+                    'within_block_linear_minus_point_total_mwh',
+                    'boundary_linear_minus_point_total_mwh',
+                    'total_abs_hourly_difference_mwh','opposite_deficit_sign_hours']].to_string(index=False))
+          PY
+      - name: Preserve assumption-only audit and fail-closed manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-source-instantaneous-hour-ending-assumption-sensitivity
+          path: outputs/
+          if-no-files-found: warn
