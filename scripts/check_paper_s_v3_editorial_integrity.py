@@ -47,7 +47,7 @@ def check(manuscript: str, supplement: str) -> None:
         parts=[p.strip() for p in row.strip("|").split("|")]
         if len(parts)!=10:
             raise ValueError("Six-stratum table column count differs")
-        parsed.append([re.sub(r"^\\*\\*(.*?)\\*\\*$",r"\\1",part) for part in parts])
+        parsed.append([part.strip("*") for part in parts])
     flips=sum(int(p[8]) for p in parsed)
     original_pos=sum(int(p[6]) for p in parsed)
     alternative_pos=sum(int(p[7]) for p in parsed)
