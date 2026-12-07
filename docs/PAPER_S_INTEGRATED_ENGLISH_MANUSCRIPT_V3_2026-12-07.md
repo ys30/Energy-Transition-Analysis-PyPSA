@@ -10,7 +10,7 @@ The estimated operating value of extending battery duration depends on the geogr
 
 ## 1. Introduction
 
-Long-duration storage is commonly assessed by comparing energy capacities at fixed power, but the resulting incremental value is partly determined by the chronological alignment of renewable generation and demand. Even with identical statewide renewable nameplate, county aggregation weights can change the timing of modeled availability. Resource-potential weights and operating-generator capacity weights answer distinct questions: one describes a developable resource representation; the other describes a fleet geography for a particular observed year. Neither is a calibrated 2030 generator buildout.
+Long-duration storage is commonly assessed by comparing energy capacities at fixed power, but the resulting incremental value is partly determined by the chronological alignment of renewable generation and demand (Zerrahn et al., 2018; Merrick, 2016; Kotzur et al., 2018). Even with identical statewide renewable nameplate, county aggregation weights can change the timing of modeled availability. Resource-potential weights and operating-generator capacity weights answer distinct questions: one describes a developable resource representation; the other describes a fleet geography for a particular observed year. Energy-storage roles also depend on interactions with firm generating resources (Sepulveda et al., 2018). Neither is a calibrated 2030 generator buildout.
 
 This study asks three related questions. First, how much do source-verified weather-year and county-weight choices change the incremental annual operating-cost avoidance from extending a hypothetical battery from four to eight hours? Second, do penetration and wind/PV mix modify the direction and scale of the modeled county-weight contrast? Third, which aspects of the modeled duration effect reflect source-hour conventions or imposed storage state-of-charge (SOC) horizons rather than independent physical evidence? We deliberately separate these sensitivity questions from real-world economic appraisal.
 
@@ -28,7 +28,7 @@ The four modeled state aggregates are Arizona (AZ), Colorado (CO), Idaho (ID) an
 
 AC-normalized aggregate renewable capacity is expressed as a ratio R of renewable installed AC nameplate to state reference peak load. The 3×3 screen uses R in {1.0, 1.5, 2.0} and AC wind share in {0.25, 0.50, 0.75}; utility-scale PV supplies the complement. Storage compares equal installed power with 4h and 8h energy capacities, plus a no-storage alternative when applicable. PV DC-to-AC conversion retains the source-normalized ILR assumptions. The model uses a constant illustrative firm-unit variable generation cost of 90 model USD/MWh and renewable cost of 5 model USD/MWh, with battery round-trip efficiency of 90%. These are controlled hypothetical operating assumptions, not observed price or market revenue.
 
-The custom optimization is a **SciPy/HiGHS linear-programming state copperplate dispatch model**, not a spatial PyPSA AC/DC power-flow optimization. Hourly balance, dispatch, charging/discharging limits and SOC constraints are enforced. The value V is the annual illustrative variable-generation-cost reduction associated with extending storage energy from 4P to 8P at fixed power P, normalized per *additional* 4P of battery energy capacity and year. V is not gross revenue, discounted NPV, or total system benefit.
+The custom optimization is a **SciPy/HiGHS linear-programming state copperplate dispatch model** (Virtanen et al., 2020), not a spatial PyPSA AC/DC power-flow optimization (for the distinct PyPSA software framework, see Brown et al., 2018). Hourly balance, dispatch, charging/discharging limits and SOC constraints are enforced. The value V is the annual illustrative variable-generation-cost reduction associated with extending storage energy from 4P to 8P at fixed power P, normalized per *additional* 4P of battery energy capacity and year. V is not gross revenue, discounted NPV, or total system benefit.
 
 ### 2.3. Pairing, weather-year design and interpretation
 
@@ -159,6 +159,17 @@ Code and protected source-provenance records: [ys30/Energy-Transition-Analysis-P
 - Final independently verified 120-pair reconciliation (maximum error 9.7×10−17): [run 47904861122](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47904861122).
 - Observed-BA source-scope and shape gate: [verified screening record](PAPER_S_VERIFIED_3X3_ATB_DAILY_MECHANISM_IPCO_RESULTS_2026-11-19.md).
 - Original source documentation and references: [publisher dataset bibliography QA](PAPER_S_ORIGINAL_REEDS_DATASET_BIBLIOGRAPHY_74_REFERENCES_QA_2026-11-18.md). The article's final scholarly bibliography must be rebuilt and independently verified before journal submission.
+
+## Selected externally checked scholarly and software references (partial; not a final bibliography)
+
+These six entries were cross-checked against accessible publisher and institutional metadata on 2026-12-07. The [full historical 74-item extraction](PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md) remains *unverified in full*, and data-product citations and journal-complete reference coverage require separate audit.
+
+- Zerrahn, A., Schill, W.-P., & Kemfert, C. (2018). On the economics of electrical storage for variable renewable energy sources. *European Economic Review*, 108, 259–279. https://doi.org/10.1016/j.euroecorev.2018.07.004
+- Sepulveda, N. A., Jenkins, J. D., de Sisternes, F. J., & Lester, R. K. (2018). The role of firm low-carbon electricity resources in deep decarbonization of power generation. *Joule*, 2(11), 2403–2420. https://doi.org/10.1016/j.joule.2018.08.006
+- Merrick, J. H. (2016). On representation of temporal variability in electricity capacity planning models. *Energy Economics*, 59, 261–274. https://doi.org/10.1016/j.eneco.2016.08.001
+- Kotzur, L., Markewitz, P., Robinius, M., & Stolten, D. (2018). Impact of different time series aggregation methods on optimal energy system design. *Renewable Energy*, 117, 474–487. https://doi.org/10.1016/j.renene.2017.10.017
+- Virtanen, P., Gommers, R., Oliphant, T. E., et al. (2020). SciPy 1.0: fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272. https://doi.org/10.1038/s41592-019-0686-2
+- Brown, T., Hörsch, J., & Schlachtberger, D. (2018). PyPSA: Python for Power System Analysis. *Journal of Open Research Software*, 6(1), 4. https://doi.org/10.5334/jors.188
 
 ## Author and editorial release fields (to complete)
 
