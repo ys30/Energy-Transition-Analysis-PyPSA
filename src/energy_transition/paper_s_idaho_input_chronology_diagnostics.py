@@ -18,6 +18,8 @@ from energy_transition.paper_s_idaho_chronology_intervention_pilot import (
 )
 from energy_transition.paper_s_idaho_chronology_seed_replication import seed_for
 from energy_transition.paper_s_idaho_soc_feasible_greedy import storage_greedy_features
+from energy_transition.paper_s_idaho_hourly_trace_audit import forward_trace, compare_hourly
+from energy_transition.efs_cyclic_storage_lp import solve_zone
 from energy_transition.reeds2022_four_weather_year_siting_lp import POWER, RTE
 from energy_transition.reeds2022_four_weather_year_siting_lp import reaggregate_years, DESIGNS
 from energy_transition.reeds2022_county_full_state_lp import modeled_hourly_cf
@@ -220,6 +222,7 @@ def assemble(rows, frozen, audit):
 def run(args):
     frozen=pd.read_csv(args.frozen_pairs)
     audit=pd.read_csv(args.frozen_audit)
+    frozen_lp=pd.read_csv(args.frozen_lp)
     wind,_,wc=reaggregate_years(args.wind_h5,args.wind_sc,"wind",
                                args.county_shares,args.wind_ref,years=YEARS)
     pv,_,pc=reaggregate_years(args.pv_h5,args.pv_sc,"pv",
@@ -235,7 +238,7 @@ def run(args):
         if not wc.equals(dc):raise ValueError("Load source clock differs")
         load=np.asarray(base[STATE][:],dtype=float)
     peak=float(np.max(load))
-    rows=[]; hashes=[]
+    rows=[]; hashes=[]; hourly_audits=[]
     for year in YEARS:
         tech={}
         for scheme in DESIGNS:
@@ -252,7 +255,38 @@ def run(args):
                 pot,fleet,_=build_permuted_controls(*tech[POT],*tech[FLEET],index)
                 for arm,(cf,ratio) in zip(ARMS,(pot,fleet)):
                     rows.append({**key,"arm":arm,**features(load,peak*ratio*cf)})
-    hashes=pd.DataFrame(hashes)
+                    # Preselected frozen replicate: four source LP reconstructions
+                    # for a single weather-year/mode/seed, not new trials.
+                    if year==2011 and mode=="month_stratified_days" and rep==0:
+                        for duration in (4,8):
+                            lp_summary,lp_trace=solve_zone(
+                                load,cf,duration,renewable_peak_ratio=ratio,
+                                battery_power_peak_ratio=POWER,roundtrip_efficiency=RTE,
+                                renewable_unit_cost=5.,firm_unit_cost=90.,
+                                return_trace=True)
+                            frow=frozen_lp.loc[
+                                (frozen_lp.weather_year==year)&
+                                (frozen_lp["mode"]==mode)&
+                                (frozen_lp.replicate==rep)&
+                                (frozen_lp.seed==seed)&
+                                (frozen_lp.arm==arm)&
+                                (frozen_lp.duration_h==duration)]
+                            if len(frow)!=1:
+                                raise ValueError("Frozen LP selected case must be unique")
+                            greedy_trace=forward_trace(load-peak*ratio*cf,
+                                                        peak*POWER,duration,RTE)
+                            difference,metrics=compare_hourly(
+                                lp_trace,greedy_trace,lp_summary,frow.iloc[0],
+                                n_hours=HOURS)
+                            tag=f"2011_month_rep0_{arm}_{duration}h"
+                            hourly_audits.append({**key,"arm":arm,
+                                "duration_h":duration,**metrics})
+                            outdir=args.out
+                            outdir.mkdir(parents=True,exist_ok=True)
+                            lp_trace.to_csv(outdir/f"lp_hourly_{tag}.csv",index=False)
+                            greedy_trace.to_csv(outdir/f"greedy_hourly_{tag}.csv",index=False)
+                            difference.to_csv(outdir/f"hourly_difference_{tag}.csv",index=False)
+    if len(hourly_audits)!=4:\n        raise ValueError("Required four preselected frozen hourly trace comparisons")\n    hashes=pd.DataFrame(hashes)
     merged=hashes.merge(audit[KEYS+["permutation_sha256"]],on=KEYS,
                         how="outer",validate="one_to_one",suffixes=("_replayed","_frozen"),indicator=True)
     if len(merged)!=120 or not merged._merge.eq("both").all() or not (
@@ -260,7 +294,7 @@ def run(args):
         raise ValueError("Permutation provenance mismatch against frozen run")
     paired,summary=assemble(rows,frozen,audit)
     out=args.out;out.mkdir(parents=True,exist_ok=True)
-    pd.DataFrame(rows).to_csv(out/"idaho_input_240_arm_features.csv",index=False)
+    pd.DataFrame(hourly_audits).to_csv(out/"idaho_2011_month_rep0_4case_hourly_trace_audit.csv",index=False)\n    pd.DataFrame(rows).to_csv(out/"idaho_input_240_arm_features.csv",index=False)
     paired.to_csv(out/"idaho_input_120_paired_features.csv",index=False)
     summary.to_csv(out/"idaho_input_6_stratum_summary.csv",index=False)
     (out/"idaho_input_mechanism_manifest.json").write_text(json.dumps({
@@ -268,7 +302,7 @@ def run(args):
         "frozen_source_run":47594689093,
         "arm_rows":len(rows),"pairs":len(paired),"strata":len(summary),
         "weather_years":list(YEARS),"permutation_hashes_reconciled":120,
-        "no_new_LPs":True,"causal_mechanism_established":False,
+        "no_new_LPs":False,"lp_source_reproductions_for_hourly_audit":4,\n        "not_new_independent_lp_trials":True,"hourly_audited_frozen_cases":4,\n        "causal_mechanism_established":False,
         "episode_definition":"maximal nonwrapping netload>0 MW runs, 1h, 2-8h, 9-48h, >=49h",
         "adjacency_definition":"source input-only prior surplus within 4/8/24/48h, no wrap, windows may overlap",
         "battery_charge_feasibility_tested":True,
@@ -282,7 +316,7 @@ def run(args):
 def main():
     p=argparse.ArgumentParser()
     for key in ("wind_h5","pv_h5","wind_sc","pv_sc","county_shares",
-                "wind_ref","pv_ref","demand_h5","frozen_pairs","frozen_audit","out"):
+                "wind_ref","pv_ref","demand_h5","frozen_pairs","frozen_audit","frozen_lp","out"):
         p.add_argument("--"+key.replace("_","-"),type=Path,required=True)
     run(p.parse_args())
 
