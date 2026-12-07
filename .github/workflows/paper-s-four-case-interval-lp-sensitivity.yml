@@ -1,4 +1,5 @@
 name: Paper S four-case interval-assumption LP sensitivity
+# This workflow never modifies the frozen original 480-case optimization evidence.
 'on':
   push:
     branches: [paper-s-reeds2022-hourly-join-gates]
