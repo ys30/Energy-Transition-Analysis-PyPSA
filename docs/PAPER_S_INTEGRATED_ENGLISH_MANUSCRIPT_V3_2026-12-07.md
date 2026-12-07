@@ -162,7 +162,7 @@ Code and protected source-provenance records: [ys30/Energy-Transition-Analysis-P
 
 ## Selected externally checked scholarly and software references (partial; not a final bibliography)
 
-These six entries were cross-checked against accessible publisher and institutional metadata on 2026-12-07. The [full historical 74-item extraction](PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md) remains *unverified in full*, and data-product citations and journal-complete reference coverage require separate audit.
+These ten selected entries were cross-checked against accessible publisher and institutional metadata on 2026-12-07. The [full historical 74-item extraction](PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md) remains *unverified in full*, and data-product citations and journal-complete reference coverage require separate audit.
 
 - Zerrahn, A., Schill, W.-P., & Kemfert, C. (2018). On the economics of electrical storage for variable renewable energy sources. *European Economic Review*, 108, 259–279. https://doi.org/10.1016/j.euroecorev.2018.07.004
 - Sepulveda, N. A., Jenkins, J. D., de Sisternes, F. J., & Lester, R. K. (2018). The role of firm low-carbon electricity resources in deep decarbonization of power generation. *Joule*, 2(11), 2403–2420. https://doi.org/10.1016/j.joule.2018.08.006
