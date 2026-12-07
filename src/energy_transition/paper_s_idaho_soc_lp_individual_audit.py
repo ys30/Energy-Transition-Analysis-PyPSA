@@ -77,8 +77,7 @@ def main():
         "greedy_optimality_not_asserted":True,
         "greedy_cyclic_terminal_equivalence_not_asserted":True,
         "comparison_only_no_new_lp_solved":True,
-        "strict_frozen_charge_discharge_soc_agreement_gate_mwh":1e-5},indent=2)+"
-")
+        "strict_frozen_charge_discharge_soc_agreement_gate_mwh":1e-5},indent=2)+chr(10))
     print("PAPER_S_PHASE_VI_GREEDY_480_CASE_AUDIT")
     print(summary.to_string(index=False))
 
