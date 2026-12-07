@@ -43,3 +43,18 @@ def test_audit_fail_closed_missing_keys():
         audit(lp.iloc[:-1],greedy)
     with pytest.raises(ValueError,match="Invalid greedy paired"):
         audit(lp,greedy.iloc[:-1])
+
+
+def test_strict_frozen_agreement_gate_rejects_mismatch_and_accepts_noise():
+    lp,greedy=make_data()
+    # Existing synthetic fixture deliberately differs by 1-2 MWh;
+    # strict mode must reject it instead of silently reporting mismatch.
+    with pytest.raises(ValueError,match="Frozen agreement drift"):
+        audit(lp,greedy,require_frozen_agreement=True)
+    for arm in ("potential","fleet_both_tech_equal_energy"):
+        for dur in (4,8):
+            greedy[f"greedy_{dur}h_storage_discharge_mwh__{arm}"]=18.+dur+1e-7
+            greedy[f"greedy_{dur}h_storage_charge_mwh__{arm}"]=20.+dur-1e-7
+    detail,stats=audit(lp,greedy,require_frozen_agreement=True)
+    assert len(detail)==480 and len(stats)==6
+    assert stats.max_abs_discharge_difference_mwh.max()<1e-5
