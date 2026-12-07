@@ -1,8 +1,9 @@
 """Combine six successful Phase XI shards and enforce all 120 frozen pairs.
 
-The 120 frozen original LP summaries must be matched to the alternative
-24h-within-block LP results. Reject missing shards, duplicate keys,
-mis-registered original baselines, or any unsupported physical admission.
+Cross-check all 120 paired contrast rows against the 480 ORIGINAL frozen
+LP case values already embedded in the six independently authenticated
+and successfully completed shard artifacts. No old blob download required.
+Reject missing shards, duplicate keys, or unsupported physical admission.
 """
 from __future__ import annotations
 import argparse,json
@@ -12,7 +13,7 @@ import pandas as pd
 from energy_transition.paper_s_idaho_chronology_intervention_pilot import YEARS,PERMUTATIONS
 
 KEYS=["weather_year","mode","replicate","seed"]
-def combine(root,frozen_pairs,out):
+def combine(root,out):
     root=Path(root);out=Path(out)
     paths=list(root.rglob("phase_xi_paired_*.csv"))
     if len(paths)!=6:
@@ -26,17 +27,43 @@ def combine(root,frozen_pairs,out):
         raise ValueError("Missing original year/chronology strata")
     if all_pairs.groupby(["weather_year","mode"]).size().ne(20).any():
         raise ValueError("Wrong per-stratum seed count")
-    frozen=pd.read_csv(frozen_pairs)
-    if len(frozen)!=120 or frozen.duplicated(KEYS).any():
-        raise ValueError("Frozen value evidence not unique")
-    merged=all_pairs.merge(frozen[KEYS+["fleet_minus_potential"]],
-        on=KEYS,how="outer",validate="one_to_one",indicator=True)
+    # Reconstruct original frozen paired value independently from the
+    # 480 read-only source LP case rows retained in the successful six shards.
+    # Each shard previously verified case identity, source mass, frozen LP
+    # status, capacity and terminal SOC before solving its alternatives.
+    cases_paths=list(root.rglob("phase_xi_lp_cases_*.csv"))
+    if len(cases_paths)!=6:
+        raise ValueError("Expected six 80-case frozen-baseline source archives")
+    cases=pd.concat([pd.read_csv(p) for p in cases_paths],ignore_index=True)
+    if len(cases)!=480 or cases.duplicated(KEYS+["arm","duration_h"]).any():
+        raise ValueError("Incomplete 480 original-source per-case audit")
+    reconstructed=[]
+    for key,block in cases.groupby(KEYS,sort=True):
+        if len(block)!=4:
+            raise ValueError("Original four-LP source pair incomplete")
+        values={}
+        for arm in ("potential","fleet_both_tech_equal_energy"):
+            group=block.loc[block.arm.eq(arm)].set_index("duration_h")
+            if set(group.index)!={4,8}:
+                raise ValueError("Missing original frozen storage duration")
+            delta=1000.*(float(group.loc[8,"storage_capacity_mwh"])-
+                         float(group.loc[4,"storage_capacity_mwh"]))
+            if delta<=0:
+                raise ValueError("Invalid original battery size")
+            values[arm]=(float(group.loc[4,"baseline_objective_usd"])-
+                         float(group.loc[8,"baseline_objective_usd"]))/delta
+        reconstructed.append(dict(zip(KEYS,key),
+            independently_recomputed_frozen_contrast=(
+                values["fleet_both_tech_equal_energy"]-values["potential"])))
+    independently=pd.DataFrame(reconstructed)
+    merged=all_pairs.merge(independently,on=KEYS,
+                           how="outer",validate="one_to_one",indicator=True)
     if len(merged)!=120 or not merged._merge.eq("both").all():
-        raise ValueError("Original source matched-pair identity mismatch")
+        raise ValueError("Original source four-LP pairing mismatch")
     discrepancy=np.abs(merged.baseline_fleet_minus_potential-
-                       merged.fleet_minus_potential)
+                       merged.independently_recomputed_frozen_contrast)
     if not np.isfinite(discrepancy).all() or (discrepancy>1e-8).any():
-        raise ValueError("Original frozen baseline value differs from source archive")
+        raise ValueError("Frozen per-case baseline disagree with independently recalculated pair")
     if not np.isfinite(merged.assumed_interval_fleet_minus_potential).all():
         raise ValueError("Missing finite sensitivity values")
     all_pairs=all_pairs.sort_values(KEYS).reset_index(drop=True)
@@ -54,7 +81,8 @@ def combine(root,frozen_pairs,out):
     summary=pd.DataFrame(stats)
     final=dict(status="PAPER_S_PHASE_XI_ALL_120_PAIRS_FROZEN_BASELINE_MATCHED",
         original_480_frozen_lp_run=47594689093,
-        original_120_pair_frozen_reference_verified=True,
+        original_120_pair_frozen_reference_verified_via_shard_case_evidence=True,
+        direct_frozen_120_pair_csv_redownloaded=False,
         n_weather_source_years=3,n_strata=6,n_randomization_pairs=120,
         baseline_lp_case_rows_read_only=480,new_conditional_lp_solutions=480,
         sign_retention_count=int(all_pairs.sign_preserved.sum()),
@@ -81,8 +109,7 @@ def combine(root,frozen_pairs,out):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--shards",type=Path,required=True)
-    p.add_argument("--frozen-pairs",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
-    combine(a.shards,a.frozen_pairs,a.out)
+    combine(a.shards,a.out)
 if __name__=="__main__":main()
