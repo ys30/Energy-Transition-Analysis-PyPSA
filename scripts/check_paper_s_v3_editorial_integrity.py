@@ -61,6 +61,39 @@ def check(manuscript: str, supplement: str) -> None:
         raise ValueError("Missing scope warning about chronology shuffles")
     if "not independently" not in main.lower():
         raise ValueError("Missing source-energy admission disclaimer")
+    # Curated references are a reviewed subset, not the original 74-entry list.
+    # Require one-to-one DOI coverage and in-text attribution for each of 14
+    # author-year citations, with no duplicate DOI that could mask an error.
+    core={
+        "Zerrahn et al., 2018":"10.1016/j.euroecorev.2018.07.004",
+        "Sepulveda et al., 2018":"10.1016/j.joule.2018.08.006",
+        "Merrick, 2016":"10.1016/j.eneco.2016.08.001",
+        "Kotzur et al., 2018":"10.1016/j.renene.2017.10.017",
+        "Virtanen et al., 2020":"10.1038/s41592-019-0686-2",
+        "Brown et al., 2018":"10.5334/jors.188",
+        "Mallapragada et al., 2018":"10.1016/j.energy.2018.08.015",
+        "Kumler et al., 2019":"10.1088/1748-9326/aaf935",
+        "Roth & Schill, 2023":"10.1016/j.isci.2023.107074",
+        "Mikofski et al., 2023":"10.1109/JPHOTOV.2023.3238512",
+        "Schill & Zerrahn, 2018":"10.1016/j.rser.2017.05.205",
+        "Bistline et al., 2020":"10.1088/2516-1083/ab9894",
+        "Poncelet et al., 2016":"10.1016/j.apenergy.2015.10.100",
+        "Hoffmann et al., 2020":"10.3390/en13030641",
+    }
+    if len(core)!=14 or len(set(core.values()))!=14:
+        raise ValueError("Curated citation register not 14 unique sources")
+    refsec=main.split("## Selected externally checked scholarly and software references (partial; not a final bibliography)",1)
+    if len(refsec)!=2:
+        raise ValueError("Curated bibliography section missing")
+    references=refsec[1].split("## Author and editorial release fields",1)[0]
+    body=refsec[0]
+    for name,doi in core.items():
+        if name not in body:
+            raise ValueError(f"Selected verified source never cited in prose: {name}")
+        if references.count("https://doi.org/"+doi)!=1:
+            raise ValueError(f"Selected bibliography DOI missing or duplicated: {doi}")
+    if "14 selected entries" not in references:
+        raise ValueError("Current curated subset count outdated")
     print("PAPER_S_V3_MAIN_SI_EDITORIAL_QA_PASS")
     print(f"Six strata: {len(table)}; flips: {flips}; positive: {original_pos}->{alternative_pos}")
     print("Scope: main four-state population separate; Idaho 120-pair model-only audit")
