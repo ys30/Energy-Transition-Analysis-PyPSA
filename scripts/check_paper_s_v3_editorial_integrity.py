@@ -98,6 +98,26 @@ def check(manuscript: str, supplement: str) -> None:
             raise ValueError(f"Selected bibliography DOI missing or duplicated: {doi}")
     if "18 selected entries" not in references:
         raise ValueError("Current curated subset count outdated")
+    # Four original v1 publisher datasets must be exactly cited in Methods
+    # and in the separate publisher-source bibliography, never silently v2.
+    publisher={
+        "Mowers et al., 2026":"10.5281/zenodo.18422200",
+        "Sergi et al., 2026":"10.5281/zenodo.18407660",
+        "Murphy et al., 2026":"10.5281/zenodo.18461543",
+        "Obika & Cole, 2026":"10.5281/zenodo.18462671",
+    }
+    pubsec=main.split("## Original publisher dataset citations (exact pinned v1 records)",1)
+    if len(pubsec)!=2:
+        raise ValueError("Original v1 publisher dataset bibliography missing")
+    pubrefs=pubsec[1].split("## Author and editorial release fields",1)[0]
+    for name,doi in publisher.items():
+        if name not in body:
+            raise ValueError(f"Publisher dataset not cited in Methods: {name}")
+        if pubrefs.count("https://doi.org/"+doi)!=1:
+            raise ValueError(f"Original source DOI duplicated/missing: {doi}")
+    for required in ("CC BY 4.0","instantaneous on-the-hour","hour-ending MWh/h"):
+        if required not in main:
+            raise ValueError(f"Publisher-record source gate omitted: {required}")
     print("PAPER_S_V3_MAIN_SI_EDITORIAL_QA_PASS")
     print(f"Six strata: {len(table)}; flips: {flips}; positive: {original_pos}->{alternative_pos}")
     print("Scope: main four-state population separate; Idaho 120-pair model-only audit")
