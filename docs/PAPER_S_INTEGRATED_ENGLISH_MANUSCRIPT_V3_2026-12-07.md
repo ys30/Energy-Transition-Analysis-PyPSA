@@ -20,7 +20,7 @@ The contribution is a source-authenticated, paired scenario experiment with expl
 
 ### 2.1. Source data, geography and temporal scope
 
-Renewable inputs use the original ReEDS-2022 county-level wind and utility-scale PV available-resource series and source supply-curve weights. Historical source-weather years are **2007–2013 and 2016–2023** (15 years, not 2010–2024). The county resource profiles are conditioned on original ReEDS 2012 weather/technology resource definitions. The fixed 2030 reference demand and source-hour clock are separately pinned to authenticated publisher HDF5 inputs. Source checks cover MD5, native fixed-CST labeling, dimensions and joins. County-based alternative EIA operating-generator weight fractions refer to **2025** generator metadata and must not be called an authenticated 2023 fleet or actual 2030 siting.
+Renewable inputs use the original ReEDS-2022 county-level wind and utility-scale PV available-resource series and source supply-curve weights (Mowers et al., 2026; Sergi et al., 2026). Historical source-weather years are **2007–2013 and 2016–2023** (15 years, not 2010–2024). The county resource profiles are conditioned on original ReEDS 2012 weather/technology resource definitions. The fixed 2030 reference demand and source-hour clock are separately pinned to authenticated publisher HDF5 inputs (Murphy et al., 2026), with separately released historical demand used only in specifically identified historical-load control experiments (Obika & Cole, 2026). Source checks cover MD5, native fixed-CST labeling, dimensions and joins. County-based alternative EIA operating-generator weight fractions refer to **2025** generator metadata and must not be called an authenticated 2023 fleet or actual 2030 siting.
 
 The four modeled state aggregates are Arizona (AZ), Colorado (CO), Idaho (ID) and Wyoming (WY). A state-level copperplate boundary omits intra-state network transfer, congestion and reserve constraints. EIA-930 balancing-authority dispatch is an imperfect external source-shape diagnostic because balancing-authority boundaries and operating-fleet scope do not coincide with statewide model aggregates; it is not admitted as plant-level model validation.
 
@@ -36,7 +36,7 @@ For each state, weather year, R, wind share and source-hour convention, both cou
 
 ### 2.4. Hour approximation, load-weather comparison and external scope
 
-Original source CF are instantaneous fixed-CST samples; endpoint-hold and trapezoidal point-to-hour approximations were tested separately. Sampling-rate and time-averaging sensitivity has been studied for solar-resource modeling (Mikofski et al., 2023), but that work cannot determine the physically correct integration of these original ReEDS v1 county CF arrays. The historical-load paired 720-LP population and fixed-2030-load 720-LP population are retained as distinct cohorts. The authenticated 720×720 cross-panel control produced 720 objective matches, 240 duration triplets and 120 geographic comparisons; altering historical-load annual energy also alters peak-based installed power. This is **not a shape-only causal test**.
+The original wind/PV publisher records define capacity factors as **instantaneous on-the-hour** samples in fixed CST (Mowers et al., 2026; Sergi et al., 2026), whereas the original demand publisher record defines **hour-ending MWh/h** (Murphy et al., 2026); endpoint-hold and trapezoidal point-to-hour approximations were tested separately. Sampling-rate and time-averaging sensitivity has been studied for solar-resource modeling (Mikofski et al., 2023), but that work cannot determine the physically correct integration of these original ReEDS v1 county CF arrays. The historical-load paired 720-LP population and fixed-2030-load 720-LP population are retained as distinct cohorts. The authenticated 720×720 cross-panel control produced 720 objective matches, 240 duration triplets and 120 geographic comparisons; altering historical-load annual energy also alters peak-based installed power. This is **not a shape-only causal test**.
 
 The 2023 EIA-930 Idaho Power (IPCO) source-shape comparison is restricted to a balancing authority with different spatial scope than Idaho statewide generation and to valid-hour/UTC reporting conditions; observed correlation is diagnostic, not generator fleet, energy-price or calibrated 2030 validation.
 
@@ -182,6 +182,15 @@ These 18 selected entries were cross-checked against accessible publisher and in
 - Dowling, J. A., Rinaldi, K. Z., Ruggles, T. H., Davis, S. J., Yuan, M., Tong, F., Lewis, N. S., & Caldeira, K. (2020). Role of long-duration energy storage in variable renewable electricity systems. *Joule*, 4(9), 1907–1928. https://doi.org/10.1016/j.joule.2020.07.007
 - Sepulveda, N. A., Jenkins, J. D., Edington, A., Mallapragada, D. S., & Lester, R. K. (2021). The design space for long-duration energy storage in decarbonized power systems. *Nature Energy*, 6, 506–516. https://doi.org/10.1038/s41560-021-00796-8
 - Denholm, P., & Mai, T. (2019). Timescales of energy storage needed for reducing renewable energy curtailment. *Renewable Energy*, 130, 388–399. https://doi.org/10.1016/j.renene.2018.06.079
+
+## Original publisher dataset citations (exact pinned v1 records)
+
+These data references have been checked against their **original Zenodo v1 record landing pages**, including authors, DOI, record-level CC BY 4.0 declaration and temporal conventions. Their license statements do **not** waive the need for separate permissions and source-provenance review of non-Zenodo third-party materials. See [original publisher dataset/record licensing audit](PAPER_S_V3_ORIGINAL_PUBLISHER_DATASET_CITATIONS_LICENSE_AUDIT_2026-12-08.md).
+
+- Mowers, M., Pinchuk, P., Igwe, V., & Mai, T. (2026). *ReEDS: Land-based wind profiles* (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.18422200
+- Sergi, B., Cole, W., Rivers, M., & Mowers, M. (2026). *ReEDS: Utility-scale PV profiles* (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.18407660
+- Murphy, C., Mai, T., Jadun, P., Ho, J., McMillan, C., & Mayernik, J. (2026). *ReEDS: Electricity demand profiles 2022* (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.18461543
+- Obika, K., & Cole, W. (2026). *ReEDS: Historical electricity demand profiles* (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.18462671
 
 ## Author and editorial release fields (to complete)
 
