@@ -62,7 +62,7 @@ def check(manuscript: str, supplement: str) -> None:
     if "not independently" not in main.lower():
         raise ValueError("Missing source-energy admission disclaimer")
     # Curated references are a reviewed subset, not the original 74-entry list.
-    # Require one-to-one DOI coverage and in-text attribution for each of 14
+    # Require one-to-one DOI coverage and in-text attribution for each of 18
     # author-year citations, with no duplicate DOI that could mask an error.
     core={
         "Zerrahn et al., 2018":"10.1016/j.euroecorev.2018.07.004",
@@ -79,9 +79,13 @@ def check(manuscript: str, supplement: str) -> None:
         "Bistline et al., 2020":"10.1088/2516-1083/ab9894",
         "Poncelet et al., 2016":"10.1016/j.apenergy.2015.10.100",
         "Hoffmann et al., 2020":"10.3390/en13030641",
+        "Jafari et al., 2022":"10.1016/j.rser.2022.112077",
+        "Dowling et al., 2020":"10.1016/j.joule.2020.07.007",
+        "Sepulveda et al., 2021":"10.1038/s41560-021-00796-8",
+        "Denholm & Mai, 2019":"10.1016/j.renene.2018.06.079",
     }
-    if len(core)!=14 or len(set(core.values()))!=14:
-        raise ValueError("Curated citation register not 14 unique sources")
+    if len(core)!=18 or len(set(core.values()))!=18:
+        raise ValueError("Curated citation register not 18 unique sources")
     refsec=main.split("## Selected externally checked scholarly and software references (partial; not a final bibliography)",1)
     if len(refsec)!=2:
         raise ValueError("Curated bibliography section missing")
@@ -92,7 +96,7 @@ def check(manuscript: str, supplement: str) -> None:
             raise ValueError(f"Selected verified source never cited in prose: {name}")
         if references.count("https://doi.org/"+doi)!=1:
             raise ValueError(f"Selected bibliography DOI missing or duplicated: {doi}")
-    if "14 selected entries" not in references:
+    if "18 selected entries" not in references:
         raise ValueError("Current curated subset count outdated")
     print("PAPER_S_V3_MAIN_SI_EDITORIAL_QA_PASS")
     print(f"Six strata: {len(table)}; flips: {flips}; positive: {original_pos}->{alternative_pos}")
