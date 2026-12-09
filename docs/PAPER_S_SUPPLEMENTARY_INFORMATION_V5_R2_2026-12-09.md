@@ -181,3 +181,26 @@ Across each mode's 60 synthetic perturbations (NOT independent climates), the me
 - Figure and table references from the uploaded **different-version** Applied Energy-style R2 review are not directly substitutable for current source-stable v5 figures. The review's Shapley Figure 3/Table 8 and 43–77% summary are *not* present in the currently frozen source v4 study.
 - External EIA-930 2023 IPCO BA test versus 2025 installed-fleet county weights remains mismatched; 2023-only generator vintage and 7-day block comparison/second BA have not been admitted.
 - Coauthor/author approval, journal layout, cost currency conversion, third-party archive license and archival DOI remain independently required.
+
+### S12.5. Original raw-year SOC correlation intervals and Spearman rank sensitivity
+
+A new [source-verification report](PAPER_S_R2_SOC_HORIZON_CORRELATION_INTERVALS_VERIFIED_2026-12-09.md) and [original 60-pair source artifact](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48387097932/artifacts/16326873275) report 12 Pearson original-year descriptive percentile intervals and independently calculated Spearman rank correlations. Each state has 15 **within-weather-year** matched geography effects under common **R=1.5, wind 50%**, not the earlier state-specific R=2 Colorado horizon analysis. All percentile intervals use 20,000 seeded resamples of real paired source-year rows, never randomizations of published summary r or 120 Idaho pseudo-weather permutations.
+
+| State | SOC reset window | Original Pearson r | 95% descriptive source-year bootstrap interval | Spearman ρ |
+|---|---|---:|---:|---:|
+| AZ | 24 h | +0.0194 | [−0.6802, +0.4697] | −0.1429 |
+| AZ | 168 h | +0.9587 | [+0.9204, +0.9843] | +0.9464 |
+| AZ | 8760 h | +1.0000 | [+1.0000, +1.0000] | +1.0000 |
+| CO | 24 h | +0.3687 | [−0.1971, +0.8357] | +0.3536 |
+| CO | 168 h | +0.9197 | [+0.7952, +0.9692] | +0.9107 |
+| CO | 8760 h | +1.0000 | [+1.0000, +1.0000] | +1.0000 |
+| ID | 24 h | +0.1439 | [−0.3647, +0.5992] | +0.1321 |
+| ID | 168 h | +0.9636 | [+0.9149, +0.9894] | +0.9643 |
+| ID | 8760 h | +1.0000 | [+1.0000, +1.0000] | +1.0000 |
+| WY | 24 h | +0.8265 | [+0.4664, +0.9505] | +0.6750 |
+| WY | 168 h | +0.9529 | [+0.8270, +0.9848] | +0.9107 |
+| WY | 8760 h | +1.0000 | [+1.0000, +1.0000] | +1.0000 |
+
+**Critical noncausal identity:** The 8760 h original source-transfer maximizing problem is nearly a linearly equivalent fixed-cost optimization to the original annual economic objective; the perfect r is a model algebra check and must **not** be portrayed as independent evidence of a physical hourly persistence mechanism, climate sampling confidence or external grid validation.
+
+[CI source run](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48387097932), [12-result CSV and source SHA manifest](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48387097932/artifacts/16326873275). Physical source-point-to-hour integral and observed-generator vintage matching remain unverified.
