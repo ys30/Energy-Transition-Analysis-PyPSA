@@ -36,6 +36,12 @@ def build_doc(source,output,kind):
     sec=doc.sections[0]
     sec.top_margin=Inches(.84);sec.bottom_margin=Inches(.77)
     sec.left_margin=Inches(.95);sec.right_margin=Inches(.86)
+    # Supplemental tables can have 10 numeric columns; the reference register
+    # contains long four-column citation rows. Use landscape legal for review.
+    if kind in ("si","refs"):
+        sec.page_width=Inches(14)
+        sec.page_height=Inches(8.5)
+        sec.left_margin=Inches(.65);sec.right_margin=Inches(.65)
     style=doc.styles["Normal"]
     style.font.name="Aptos";style.font.size=Pt(9.5)
     style.paragraph_format.space_after=Pt(5)
@@ -72,6 +78,10 @@ def build_doc(source,output,kind):
                 columns=len(rows[0])
                 tb=doc.add_table(rows=1,cols=columns)
                 tb.style="Light Shading Accent 1"
+                for row in tb.rows:
+                    for cell in row.cells:
+                        for para in cell.paragraphs:
+                            for run in para.runs:run.font.size=Pt(8)
                 for j,c in enumerate(rows[0]):tb.rows[0].cells[j].text=c
                 for rr in rows[1:]:
                     if len(rr)!=columns:
