@@ -174,7 +174,7 @@ Related temporal-governance work includes Alfalah (2026, arXiv:2610.25389), a **
 
 ## Selected externally checked scholarly and software references (partial; not a final bibliography)
 
-These 38 selected, in-text-cited scholarly, software and technical-report entries are cross-referenced to source metadata checked during 2026-12-07 to 2026-12-09; additional background records and specific corrections are in the 74-entry provenance register. The [full historical 74-item extraction](PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md) remains *unverified in full*, and data-product citations and journal-complete reference coverage require separate audit.
+These 38 selected scholarly, software and technical-report entries (all cited in text) are cross-referenced to source metadata checked during 2026-12-07 to 2026-12-09; additional background records and specific corrections are in the 74-entry provenance register. The [full historical 74-item extraction](PAPER_S_74_BIBLIOGRAPHY_SOURCE_EXTRACT_2026-11-23.md) remains *unverified in full*, and data-product citations and journal-complete reference coverage require separate audit.
 
 - Zerrahn, A., Schill, W.-P., & Kemfert, C. (2018). On the economics of electrical storage for variable renewable energy sources. *European Economic Review*, 108, 259–279. https://doi.org/10.1016/j.euroecorev.2018.07.004
 - Sepulveda, N. A., Jenkins, J. D., de Sisternes, F. J., & Lester, R. K. (2018). The role of firm low-carbon electricity resources in deep decarbonization of power generation. *Joule*, 2(11), 2403–2420. https://doi.org/10.1016/j.joule.2018.08.006
