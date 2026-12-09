@@ -1,0 +1,57 @@
+name: Paper S R2 paired source-year uncertainty audit
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'scripts/paper_s_r2_paired_year_bootstrap.py'
+      - '.github/workflows/paper-s-r2-paired-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bootstrap-original-source-effects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install analysis deps only
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Retrieve original source authenticated 15-year paired LP results
+        run: |
+          mkdir -p /tmp/paper-s-r2-source
+          gh run download 44209543001 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-nine-design-point-wind-share-penetration-2880-new-lp-results \
+            --dir /tmp/paper-s-r2-source
+          test -s /tmp/paper-s-r2-source/paper_s_design_grid_540_paired_siting_effects.csv
+      - name: Compute source-year percentile intervals and verify frozen median anchors
+        run: |
+          python scripts/paper_s_r2_paired_year_bootstrap.py \
+            --source /tmp/paper-s-r2-source/paper_s_design_grid_540_paired_siting_effects.csv \
+            --out outputs/paper_s_r2_bootstrap
+      - name: Independent interval and sample check
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd,json,hashlib
+          p=Path("outputs/paper_s_r2_bootstrap")
+          a=pd.read_csv(p/"paper_s_r2_36cells_15year_paired_median_percentile_intervals.csv")
+          m=json.loads((p/"PAPER_S_R2_BOOTSTRAP_MANIFEST.json").read_text())
+          assert len(a)==36 and a.source_weather_years.eq(15).all()
+          assert (a.percentile_95_lo<=a.point_median).all() and (a.point_median<=a.percentile_95_hi).all()
+          assert a.positive_source_years.add(a.negative_source_years).le(15).all()
+          assert m['resamples']==20000 and not m['replicates_independent_future_climates']
+          assert not m['idaho_120_permutations_included']
+          assert hashlib.sha256((p/"paper_s_r2_36cells_15year_paired_median_percentile_intervals.csv").read_bytes()).hexdigest()==m['csv_sha256']
+          print('PAPER_S_R2_ORIGINAL_15YEAR_36CELL_INTERVAL_QA_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-frozen-36-cell-paired-weather-year-bootstrap
+          path: outputs/paper_s_r2_bootstrap/
+          if-no-files-found: error
