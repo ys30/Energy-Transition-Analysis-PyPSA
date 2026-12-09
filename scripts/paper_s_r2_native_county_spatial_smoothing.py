@@ -57,8 +57,14 @@ def aggregate_counties(h5,sc,shares,tech,years=YEARS):
             columns=np.flatnonzero(sel)
             t=tbl.loc[sel].copy()
             if len(columns)<2:raise ValueError("Too few state source classes")
+            # Publisher may include zero-MW resource class/county keys.
+            # They contribute no source availability; never divide by 0.
+            county_capacity=t.groupby("county_fips").capacity_mw.transform("sum")
+            live=(county_capacity>0).to_numpy()
+            columns=columns[live]
+            t=t.loc[live].copy()
             counties=sorted(t.county_fips.unique())
-            if len(counties)<2:raise ValueError("Need at least two distinct original counties")
+            if len(counties)<2 or len(columns)<2:raise ValueError("Need at least two positive-capacity original counties")
             county_idx=pd.Categorical(t.county_fips,categories=counties).codes
             cap=t.capacity_mw.to_numpy(float)
             county_caps=np.bincount(county_idx,weights=cap,minlength=len(counties))
