@@ -1,0 +1,59 @@
+name: Paper S v4 pre-submission author-review package
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'docs/PAPER_S_PRE_SUBMISSION_ENGLISH_MANUSCRIPT_V4_2026-12-09.md'
+      - 'docs/PAPER_S_SUPPLEMENTARY_INFORMATION_V4_2026-12-09.md'
+      - 'docs/PAPER_S_ALL_74_BIBLIOGRAPHY_AUDIT_AND_CORRECTED_REGISTER_2026-12-09.md'
+      - 'scripts/check_paper_s_v4_presubmission.py'
+      - 'scripts/build_paper_s_v4_presubmission_docx.py'
+      - '.github/workflows/paper-s-v4-presubmission-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manuscript-v4-and-word-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run v4 scientific/editorial/frozen cohort consistency gates
+        run: |
+          python -m py_compile scripts/check_paper_s_v4_presubmission.py
+          python -m py_compile scripts/build_paper_s_v4_presubmission_docx.py
+          python scripts/check_paper_s_74_bibliography_structure.py
+          python scripts/check_paper_s_v4_presubmission.py
+      - name: Generate manuscript, SI and corrected reference Word review copies
+        run: |
+          python -m pip install 'python-docx>=1.1,<2'
+          python scripts/build_paper_s_v4_presubmission_docx.py --out-dir outputs/paper_s_v4_presubmission
+      - name: Verify generated file authenticity and release-manifest restrictions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from docx import Document
+          import json,hashlib
+          d=Path("outputs/paper_s_v4_presubmission")
+          data=json.loads((d/"PRE_SUBMISSION_V4_MANIFEST.json").read_text())
+          assert data["status"]=="AUTHOR_REVIEW_WORD_PACKAGE_NOT_JOURNAL_UPLOAD"
+          assert data["journal_submission_ready"] is False
+          assert len(data["files"])==3
+          for x in data["files"]:
+              path=Path(x["file"])
+              assert path.exists() and path.stat().st_size>15000
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==x["sha256"]
+              assert Document(path).sections[0].header.paragraphs[0].text.startswith("PAPER S")
+              assert x["visual_layout_approved"] is False
+              assert x["publisher_validated_integral"] is False
+              assert x["journal_upload_authorized"] is False
+          print("PAPER_S_V4_WORD_PACKAGE_3_FILES_AUTHENTICITY_PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-v4-presubmission-author-review-three-docx-and-audit-manifest
+          path: outputs/paper_s_v4_presubmission/
+          if-no-files-found: error
