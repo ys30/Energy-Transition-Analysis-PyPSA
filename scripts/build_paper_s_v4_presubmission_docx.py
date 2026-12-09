@@ -76,19 +76,33 @@ def build_doc(source,output,kind):
                 i+=1
             if rows:
                 columns=len(rows[0])
-                tb=doc.add_table(rows=1,cols=columns)
-                tb.style="Light Shading Accent 1"
-                for row in tb.rows:
-                    for cell in row.cells:
-                        for para in cell.paragraphs:
-                            for run in para.runs:run.font.size=Pt(8)
-                for j,c in enumerate(rows[0]):tb.rows[0].cells[j].text=c
-                for rr in rows[1:]:
-                    if len(rr)!=columns:
-                        raise ValueError(f"Markdown table inconsistent {source}: {rr}")
-                    cells=tb.add_row().cells
-                    for j,c in enumerate(rr):cells[j].text=c
-                table_count+=1
+                if any(len(rr)!=columns for rr in rows):
+                    raise ValueError(f"Markdown table inconsistent {source}")
+                # Wide numerical grids and the 74-row bibliography are legible
+                # only when reflowed as short label/value record tables.
+                # Preserve EVERY source field; do not shrink to 5-point type.
+                reflow=(columns>=7 or (kind=="refs" and len(rows)>25))
+                if reflow:
+                    for idx,record in enumerate(rows[1:],start=1):
+                        doc.add_heading(f"Record {idx}: {record[0]}",level=3)
+                        tb=doc.add_table(rows=0,cols=2)
+                        tb.style="Light Shading Accent 1"
+                        tb.autofit=False
+                        tb.columns[0].width=Inches(2.0)
+                        tb.columns[1].width=Inches(9.0 if kind!="main" else 4.6)
+                        for name,value in zip(rows[0],record):
+                            cells=tb.add_row().cells
+                            cells[0].text=name
+                            cells[1].text=value
+                        table_count+=1
+                else:
+                    tb=doc.add_table(rows=1,cols=columns)
+                    tb.style="Light Shading Accent 1"
+                    for j,c in enumerate(rows[0]):tb.rows[0].cells[j].text=c
+                    for rr in rows[1:]:
+                        cells=tb.add_row().cells
+                        for j,c in enumerate(rr):cells[j].text=c
+                    table_count+=1
             continue
         elif line.startswith(("- ","* ")):
             doc.add_paragraph(clean(line[2:]),style="List Bullet")
