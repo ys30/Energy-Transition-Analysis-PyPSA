@@ -1,0 +1,49 @@
+# Paper S v4 — pre-submission author-review release decision and sign-off ledger
+
+Date: 2026-12-09. **Decision: AUTHOR-REVIEW CANDIDATE; journal upload remains BLOCKED.** This is a reproducible source-audited scientific sensitivity draft. It is **not** a claim of physically observed electricity production, transmission validation, economic investment profitability, publisher-ready figure embeddings, or full journal acceptance.
+
+## Frozen files for review
+
+- [English main manuscript v4](PAPER_S_PRE_SUBMISSION_ENGLISH_MANUSCRIPT_V4_2026-12-09.md)
+- [Supplementary Information v4](PAPER_S_SUPPLEMENTARY_INFORMATION_V4_2026-12-09.md)
+- [74 historical bibliography corrected source audit](PAPER_S_ALL_74_BIBLIOGRAPHY_AUDIT_AND_CORRECTED_REGISTER_2026-12-09.md)
+- [Figure/table source-file and label allocation](PAPER_S_V3_EXHIBIT_PROVENANCE_AND_CROSS_REFERENCE_PLAN_2026-12-07.md)
+- [v4 fail-closed manuscript/SI/references check](../scripts/check_paper_s_v4_presubmission.py)
+- [Pre-submission Word main/SI/reference packet workflow](../.github/workflows/paper-s-v4-presubmission-package.yml)
+- [Frozen 15-year 3×3 main and four-year subset figure workflow](../.github/workflows/paper-s-v4-frozen-figures.yml)
+
+## Numerical and population integrity (original audit, no new LPs)
+
+| Requirement | Admitted source | Status |
+|---|---|---|
+| Full four-state 3×3 design: 15 authentic ReEDS historical source-weather years; 4 states, 3 renewable penetration ratios, 3 wind shares, 2 county weights, 1,080 4→8h marginal operating-value scenarios | [Frozen 2,880 new LPs / 1,080 cases](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44209543001) | Previous source/audit PASS; unchanged |
+| Colorado R=2 wind 25/40/50/60/75% source LP data and conditional nonmonotone siting interaction | [Original 40/60 follow-up LP run](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44449229739) | Previous source/audit PASS; unchanged |
+| ATB 2025 v2 modeled 2030 threshold screen; 213 of 1,080 exceed lowest 16.049 *ATB 2023 USD/(added kWh-year)* hurdle | [Original 19,440-case screening](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44463644688) | Original screening PASS, **economic currency harmonization NOT admitted** |
+| Idaho separate three-resource-weather-year / two shuffle modes ×20 seeds, 120 matched pairs and 480 frozen original LP records + 480 new conditional LP variants; 114/120 same signs, six flips | [Full recomputed signed audit](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/47904861122/artifacts/16097561897) | Original numerical/sign QC PASS; no claim of 120 independent weather years |
+| Four original 2011 Idaho LP hours vs forward-only greedy, 1,100–1,236 discharge-hour and 2,489–2,933 SOC differences | [Existing original-source trace protocol](PAPER_S_PHASE_VIII_2011_FOUR_CASE_HOURLY_DISPATCH_VERIFIED_2026-12-06.md) | Original internal-LP reconstruction PASS; not external operations |
+
+## Editorial test matrix — distinguish checks from final release
+
+| Gate | Submission candidate status | Evidence / action |
+|---|---|---|
+| Main manuscript v4 and SI v4 exist and are cross-linked | **STAGED** | Source paths above |
+| Original bibliography 74 records individually inspected, corrected provenance for legacy [4], [41], [48], [49], [66], [74] | **EDITORIAL TRIAGE DONE, final journal style/publisher-by-publisher full-text audit NOT CERTIFIED** | Corrected register; only relevant curated sources cited |
+| Main/SI 38 scholarly/report + 6 source/agency references and six-stratum matched counts | **AUTOMATED CHECK IN WORKFLOW; completion must be read from Actions** | Dedicated v4 gate |
+| Three review Word files (main, SI, reference register), source SHA-256 and fail-closed manifest | **WORKFLOW STAGED; Word visual layout not approved** | [Package Actions](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/workflows/paper-s-v4-presubmission-package.yml) |
+| Full 15-year, 36-design-cell plotting from original immutable 2,880 LP archive, four-year subset kept distinct | **WORKFLOW STAGED; original image/machine checks then visual review required** | [Figure Actions](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/workflows/paper-s-v4-frozen-figures.yml) |
+| Original ReEDS v1 source wind/PV and load version citations, clock and hashes | **PUBLISHER RECORD VERIFIED** | [Pinned source dataset record](PAPER_S_V3_ORIGINAL_PUBLISHER_DATASET_CITATIONS_LICENSE_AUDIT_2026-12-08.md) |
+| **Physical hour-integrated wind/PV renewable generation matching hour-ending demand** | **BLOCKED** | Original publisher inputs are instantaneous CF; endpoint-hold and synthetic within-block point averaging are assumptions, neither a publisher-certified hourly MWh integral |
+| 2025 EIA fleet weights as actual projected 2030 installed fleet, network transmission/adequacy, investment return | **OUTSIDE CLAIM; NOT VALIDATED** | Hypothetical county-weight and copperplate LP only |
+| Model illustrative currency basis versus ATB 2023 real-dollar costs | **BLOCKED FOR NPV/PROFITABILITY CLAIMS** | Only illustrative screening counts allowed |
+| Journal-specific final figure/table/numbering, full Word/PDF visual inspection, final bibliography | **OPEN** | Requires target journal and artifact inspection |
+| Author names/affiliations, contributions, funding, conflict, AI disclosure, corresponding author signoff | **OPEN — no invented details** | Author approval required |
+| DOI/deposit, third-party data/figure archive license and source credit | **OPEN — no invented DOI or blanket license** | Submit when dataset scopes are checked |
+
+## Concrete author decisions required for release (only items not inferable from existing source code)
+
+1. Confirm chosen journal and article category/format. The current manuscript is journal-neutral.
+2. Approve authorship, affiliations, correspondence, funding/COI statements, and whether any AI-assistance disclosure is needed under the intended journal.
+3. Choose whether to seek independently verified physical hourly renewable-energy integrals or submit explicitly as **a model-input-convention sensitivity study**, contingent on journal acceptance of that framing.
+4. Approve final figure selection, visual inspection and references/DOI/licenses before any upload.
+
+No extra optimization runs are needed simply to regenerate the currently source-verified 3×3 figures. Do **not** merge PR #2 to main or switch Draft to Ready solely because numerical CI passes.
