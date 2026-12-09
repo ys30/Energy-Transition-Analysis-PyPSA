@@ -57,7 +57,9 @@ def build_doc(source,output,kind,figures_dir=None):
     lines=md.splitlines()
     i=0;table_count=0;embedded_figures=[]
     source_figures={
+      "**Figure 1 ":"Figure_1_Source_Version_And_Model_Scope_Schematic.png",
       "**Figure 2 ":"paper_s_96lp_weather_x_county_siting_main_figure.png",
+      "**Figure 3 ":"Figure_3_CO_R2_WindShare_25_40_50_60_75.png",
       "**Figure 4 ":"Figure_D1_3x3_spatial_weight_effect_median.png",
     }
     while i<len(lines):
@@ -143,6 +145,7 @@ def build_doc(source,output,kind,figures_dir=None):
       "sha256":hashlib.sha256(output.read_bytes()).hexdigest(),
       "tables":table_count,"paragraphs":len(fresh.paragraphs),
       "embedded_publication_figures":False,
+      "four_original_figures_source_checked":len(embedded_figures)==4,
       "embedded_source_illustrations":embedded_figures,
       "publisher_validated_integral":False,
       "visual_layout_approved":False,
