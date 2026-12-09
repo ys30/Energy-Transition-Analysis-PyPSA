@@ -37,3 +37,13 @@ The initial six-stratum original-source block bootstrap workflow **failed at its
 - **T3/T4 output:** computed; full workflow pending clean pass; interpretations narrowly stated.
 - **T2 intervals:** BLOCK pending clean run.
 - **Full revised manuscript:** not in public repository; no submission claim.
+
+## R3 / T9 — executable passport schema and non-authorizing READY control
+
+Schema: [`schemas/paper_t_temporal_passport.schema.json`](../schemas/paper_t_temporal_passport.schema.json). It describes the **exact six keys** accepted by `src/energy_transition/temporal_join_admission_policy.py`; each gate requires a boolean `passed` and a nonempty narrative `basis`. This is **shape validation, not independent verification** of any publisher claim.
+
+Illustrative positive control: [`examples/paper_t_ready_demo.json`](../examples/paper_t_ready_demo.json) is explicitly a **fictional synthetic pair**, not an actual EIA-930/NASA physical-clock join. `assess()` returns `READY_FOR_INDEPENDENT_SOURCE_REVIEW`, `physical_hour_join_admitted: false`, and `independent_evidence_verification_performed: false` even when all six user-declared booleans are true. The actual EFS2020/ReEDS2022 `DEFAULT_PASSPORT` retains `BLOCK_PHYSICAL_JOIN`. Unit test [`tests/test_paper_t_review_t9_schema.py`](../tests/test_paper_t_review_t9_schema.py) checks both paths.
+
+**Reviewer-response wording:** “We now release a machine-readable schema and two deliberately contrasting screening examples. The positive example illustrates the interface's all-gates-complete branch only. Because gate evidence is self-declared, a READY decision explicitly does not authorize an hourly physical join. Authenticating publisher source documents remains an external review step.”
+
+**Remaining caveat:** This synthetic READY test does **not** satisfy a request for an independently documented real EIA-930/NASA joined case; it is an honest interface smoke test. Do not assert that the external positive physical-join demonstration exists.
