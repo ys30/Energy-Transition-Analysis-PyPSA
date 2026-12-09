@@ -31,7 +31,7 @@ def check():
     assert "not 120 independent" in main or "not** be treated as 120 independent" in main
     assert "2030" in main and "EIA 2025" in main
     assert "2030" in si and "120" in si
-    assert len(re.findall(r"^\| \[\d+\] \|",refs,re.M))==74
+    bibliog=refs.split("## All 74 entries, corrected source strings and check evidence",1)[1]\n    assert len(re.findall(r"^\| \[\d+\] \|",bibliog,re.M))==74
     for old,new in (
         ("[4]","10.1038/s41467-019-11161-5"),
         ("[41]","10.1016/j.isci.2023.107074"),
