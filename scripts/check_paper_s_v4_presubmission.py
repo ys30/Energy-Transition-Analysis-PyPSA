@@ -25,9 +25,9 @@ def check():
                                     "Supplementary Table S10"))
     # Results already typeset Tables 1/2; caption ledger must not create
     # a second incompatible Table 1/2/3 declaration.
-    assert len(re.findall(r"^### Table 1\\.",main,re.M))==1
-    assert len(re.findall(r"^### Table 2\\.",main,re.M))==1
-    assert len(re.findall(r"^### Table 3\\.",main,re.M))==0
+    assert len(re.findall(r"^### Table 1\.",main,re.M))==1
+    assert len(re.findall(r"^### Table 2\.",main,re.M))==1
+    assert len(re.findall(r"^### Table 3\.",main,re.M))==0
     assert "Table 1 (already typeset in Results §3.3" in main
     assert "Table 2 (already typeset in Results §3.4" in main
     assert "no Table 3 is claimed to exist in the main text" in main
