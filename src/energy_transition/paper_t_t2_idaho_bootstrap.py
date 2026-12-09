@@ -36,15 +36,32 @@ def fit_four(reference,target):
     return convex_qp(h,g)
 
 def convex_qp(h,g):
-    def f(w):return float(.5*w@h@w-g@w)
-    def jac(w):return h@w-g
-    opt=minimize(f,np.ones(4)/4,jac=jac,method="SLSQP",
-      bounds=[(0,1)]*4,constraints=[{"type":"eq","fun":lambda w: np.sum(w)-1,
-                                     "jac":lambda w: np.ones(4)}],
-      options={"maxiter":300,"ftol":1e-9})
-    if not opt.success or abs(opt.x.sum()-1)>1e-5 or np.min(opt.x)<-1e-6:
-        raise ValueError("four-lag simplex did not converge: "+str(opt.message))
-    return np.maximum(opt.x,0)/np.maximum(opt.x,0).sum()
+    """Scale the 4D quadratic before optimization; use valid simplex seeds.
+
+    Absolute objective scales of millions can cause SLSQP directional
+    derivative failure despite a feasible exact mixture.
+    """
+    h=np.asarray(h,dtype=float)
+    g=np.asarray(g,dtype=float)
+    scale=max(float(np.max(np.abs(h))),float(np.max(np.abs(g))),1.0)
+    hh=h/scale;gg=g/scale
+    def f(w):return float(.5*w@hh@w-gg@w)
+    def jac(w):return hh@w-gg
+    constraint={"type":"eq","fun":lambda w: float(np.sum(w)-1),
+                "jac":lambda w: np.ones(4)}
+    guesses=[np.array([0.,.65,.35,0.]),np.full(4,.25)]
+    guesses += [np.eye(4)[j] for j in range(4)]
+    feasible=[]
+    for guess in guesses:
+        opt=minimize(f,guess,jac=jac,method="SLSQP",bounds=[(0.,1.)]*4,
+          constraints=[constraint],options={"maxiter":500,"ftol":1e-12})
+        if abs(opt.x.sum()-1)<1e-6 and np.min(opt.x)>-1e-7:
+            w=np.maximum(opt.x,0)
+            w=w/w.sum()
+            feasible.append((f(w),w))
+    if not feasible:
+        raise ValueError("four-lag simplex failed every feasible optimization")
+    return min(feasible,key=lambda r:r[0])[1]
 
 def bootstrap(reference,target,block_hours=24,n_boot=400,seed=SEED):
     """Resample consecutive indexed day/week blocks; real input fixed."""
