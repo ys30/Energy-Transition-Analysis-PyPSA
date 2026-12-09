@@ -25,7 +25,7 @@ def verify():
     sb=SI5.read_text(encoding="utf8")
     assert len(b)>len(a) and len(sb)>len(sa)
     assert b.count("### 2.8.")==1 and b.count("### 3.8.")==1
-    assert len(re.findall(r"^## S12\\.",sb,re.M))==1
+    assert len(re.findall(r"^## S12\.",sb,re.M))==1
     base=a.split("## 3. Results",1)[1].split("## 4. Discussion",1)[0].strip()
     revised=b.split("## 3. Results",1)[1].split("### 3.8.",1)[0].strip()
     assert base==revised, "Original v4 Results 3.1-3.7 modified without new LP provenance"
