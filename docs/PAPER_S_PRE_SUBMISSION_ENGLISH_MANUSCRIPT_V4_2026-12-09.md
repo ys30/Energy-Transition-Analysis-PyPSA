@@ -231,7 +231,7 @@ These data references have been checked against their **original Zenodo v1 recor
 
 ## Candidate figures, tables and evidence-bound captions
 
-The following are **caption-ready allocations**, not claims that the latest v4 Word/PDF build already embeds publication-ready raster/vector figures. The validated original workflow artifacts are immutable. See the [detailed main/SI exhibit provenance and cross-reference plan](PAPER_S_V3_EXHIBIT_PROVENANCE_AND_CROSS_REFERENCE_PLAN_2026-12-07.md).
+The following are **figure/caption allocations and a non-duplicating table cross-reference ledger**. Tables 1 and 2 already appear in Results and must **not** be independently renumbered here. The verified v4 Word review package embeds Figures 2 and 4 only; Figures 1 and 3 remain source-linked caption placeholders. This is not a publication-ready journal-layout claim. The validated original workflow artifacts are immutable. See the [detailed main/SI exhibit provenance and cross-reference plan](PAPER_S_V3_EXHIBIT_PROVENANCE_AND_CROSS_REFERENCE_PLAN_2026-12-07.md).
 
 **Figure 1 (schematic; source-identified, visual artwork pending final export).** Data and scenario boundaries: original ReEDS v1 instantaneous wind/PV county CF and available-resource supply curves; observed EIA 2025 operating-generator county nameplate weights; fixed projected 2030 EFS hour-ending demand; two county normalization alternatives and matched 4h→8h copperplate LPs. The sources are not a contemporaneous installed-fleet history or a forecast 2030 network.
 
@@ -241,11 +241,11 @@ The following are **caption-ready allocations**, not claims that the latest v4 W
 
 **Figure 4 (full main-cohort display; final plot not yet visually admitted).** Four states × 15 resource-weather years × ratio R=1.0, 1.5, 2.0 × 25/50/75% wind AC share × two county weight schemes; exactly 1,080 4h→8h value cases, underlying source [run 44209543001](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/44209543001). This is the primary 15-year exhibit, not equivalent to Figure 2.
 
-**Table 1.** Original reference-weather scope, four states, 2030 projected demand, EIA2025 county weights, R/AC wind mix, storage duration/power, 90% RTE and 90/5 illustrative generation-cost controls as defined in Methods; this is a model-controls table, not observed-fleet characteristics.
+**Table 1 (already typeset in Results §3.3; not an additional table).** Four-state R=1.5, 50%-wind matched siting-effect medians and SOC-horizon diagnostic correlations. Column units for the conditional operating-value contrast are **model USD/(added kWh-year)**; each state represents 15 source-weather years. The Table 1 printed under Results §3.3 is the authoritative table.
 
-**Table 2.** Correctly paired four-state R1.5 50%-wind siting differences already present in Results 3.3; column units are **model USD/(added kWh-year)** and year samples are 15 historical source years per state. No p-values or future climate probabilities.
+**Table 2 (already typeset in Results §3.4; not an additional table).** Selected ATB 2025-v2 2030 battery 4h-to-8h extension hurdles and exceedance counts for the same **1,080** model scenarios. Its cost units are **ATB 2023 USD/(added kWh-year)**, without verified currency harmonization to LP model USD. The Table 2 printed under Results §3.4 is authoritative.
 
-**Table 3.** Conditional 2030 ATB 2025-v2 screening matrix, with **213/1080** exceedances of the lowest modeled threshold (16.049 **ATB 2023 USD/(added kWh-year)**), distinct from empirical profitability because the LP currency basis is not independently harmonized.
+**Supplementary model-controls table (planned; unnumbered until actual SI insertion).** Original reference-weather scope, four states, projected 2030 load, EIA2025 county weights, AC renewable-penetration and wind-share treatments, four/eight-hour battery limits, 90% RTE and illustrative 90/5 model-cost controls. This is a study-design disclosure rather than measured installed-fleet observations; **no Table 3 is claimed to exist in the main text**.
 
 **Supplementary Table S10.** Six strata of original vs hypothetical source-hour integration (120 chronology-shuffle matched pairs, 114/120 sign preservation, 6 reversals), preserved verbatim in [SI v4](PAPER_S_SUPPLEMENTARY_INFORMATION_V4_2026-12-09.md); **not** 120 independent weather years.
 
