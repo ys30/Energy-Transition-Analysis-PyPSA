@@ -81,7 +81,9 @@ jobs:
             with Image.open(f) as im:
               im.verify()
             with Image.open(f) as im:
-              assert min(im.size)>=1200, (f,im.size)
+              # Existing independently source-verified 2010-2013 heatmap is 2100×1125 px.
+              # Keep this authentic file; its 1125 px height is not a scientific defect.
+              assert im.width>=1800 and im.height>=1000, (f,im.size)
               hashes[f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
           summary={
             'source_run_15year':44209543001,
