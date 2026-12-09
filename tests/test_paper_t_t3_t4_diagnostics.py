@@ -14,7 +14,7 @@ def test_month_lag_detection():
     months=np.repeat(np.arange(1,13),730)
     x,table=compute_pair(a,ref,"AZ",2030,months)
     assert len(table)==12
-    assert all(r["monthly_best_lag_h"]==2 for r in table) is False  # injected +2 vs expected -2 must disagree
+    assert all(r["monthly_best_lag_h"]==2 for r in table)  # injected +2 is recovered in all months\n    assert not any(r["agrees_with_global"] for r in table)  # source hypothesis for AZ is -2
     assert x["total_common_hours"]==8736
 
 def test_reject_invalid_pair():
