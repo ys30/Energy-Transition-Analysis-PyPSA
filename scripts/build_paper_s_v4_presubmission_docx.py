@@ -98,7 +98,8 @@ def build_doc(source,output,kind):
     output.parent.mkdir(parents=True,exist_ok=True)
     doc.save(output)
     fresh=Document(output)
-    joined="\n".join([x.text for x in fresh.paragraphs] +\n                     [cell.text for table in fresh.tables for row in table.rows for cell in row.cells])
+    joined="\n".join([x.text for x in fresh.paragraphs] +
+                     [cell.text for table in fresh.tables for row in table.rows for cell in row.cells])
     assert len(joined)>7000
     assert "PRE-SUBMISSION" in fresh.sections[0].header.paragraphs[0].text
     if kind=="main":
