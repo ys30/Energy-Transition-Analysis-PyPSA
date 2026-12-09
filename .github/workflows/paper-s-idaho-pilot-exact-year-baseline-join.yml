@@ -73,3 +73,7 @@ jobs:
           name: paper-s-idaho-24LP-exact-year-baseline-joined
           path: outputs/
           if-no-files-found: error
+
+# R2 fresh verification: check original 24-LP shuffled pilot against exact
+# within-year 120-LP both-tech-energy-matched unshuffled controls.
+# Observational/mechanistic causal identification is NOT admitted.
