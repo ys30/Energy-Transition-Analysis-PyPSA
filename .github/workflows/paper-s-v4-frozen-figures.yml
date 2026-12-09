@@ -1,0 +1,108 @@
+name: Paper S v4 source-frozen 15-year publication figures
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - '.github/workflows/paper-s-v4-frozen-figures.yml'
+      - 'src/energy_transition/paper_s_design_grid_3x3_figures.py'
+      - 'docs/PAPER_S_PRE_SUBMISSION_ENGLISH_MANUSCRIPT_V4_2026-12-09.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  full15-and-subset-figure-admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install non-solver figure dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11' 'matplotlib>=3.7' 'pillow>=10' 'h5py>=3.10'
+      - name: Recover only successfully source-audited original frozen output artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s-v4/grid /tmp/paper-s-v4/fouryear outputs/paper_s_v4_figures
+          gh run download 44209543001 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-nine-design-point-wind-share-penetration-2880-new-lp-results \
+            --dir /tmp/paper-s-v4/grid
+          gh run download 43288856607 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-96lp-cross-weather-year-county-siting-publication-figures \
+            --dir /tmp/paper-s-v4/fouryear
+          test -s /tmp/paper-s-v4/grid/paper_s_design_grid_540_paired_siting_effects.csv
+          test -s /tmp/paper-s-v4/grid/paper_s_design_grid_manifest.json
+          test -s /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_county_siting_main_figure.png
+          test -s /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_siting_difference_heatmap.png
+      - name: Independently check 15-year 3x3 original data before plotting
+        run: |
+          python - <<'PY'
+          import pandas as pd,json
+          from pathlib import Path
+          d=Path('/tmp/paper-s-v4/grid')
+          m=json.loads((d/'paper_s_design_grid_manifest.json').read_text())
+          a=pd.read_csv(d/'paper_s_design_grid_540_paired_siting_effects.csv')
+          assert len(a)==540
+          assert a.weather_year.nunique()==15
+          assert set(a.state)=={'AZ','CO','ID','WY'}
+          assert a.renewable_peak_ratio.nunique()==3
+          assert a.wind_share_ac.nunique()==3
+          assert len(a.groupby(['state','weather_year','renewable_peak_ratio','wind_share_ac']))==540
+          assert m['new_lp']==2880 and m['duration_triplets']==1080
+          print('PAPER_S_V4_15_YEAR_540_PAIR_FIGURE_SOURCE_ADMITTED')
+          PY
+      - name: Generate exact 36-cell 15-year main figures from frozen LP output
+        run: |
+          PYTHONPATH=src python -m energy_transition.paper_s_design_grid_3x3_figures \
+            --paired-csv /tmp/paper-s-v4/grid/paper_s_design_grid_540_paired_siting_effects.csv \
+            --out outputs/paper_s_v4_figures
+          cp /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_county_siting_main_figure.png outputs/paper_s_v4_figures/
+          cp /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_siting_difference_heatmap.png outputs/paper_s_v4_figures/
+          cp /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_county_siting_main_figure.pdf outputs/paper_s_v4_figures/
+          cp /tmp/paper-s-v4/fouryear/paper_s_96lp_weather_x_siting_difference_heatmap.pdf outputs/paper_s_v4_figures/
+      - name: Check images and preserve exact source provenance and sample distinction
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import pandas as pd,json,hashlib
+          p=Path('outputs/paper_s_v4_figures')
+          t=pd.read_csv(p/'paper_s_design_36_grid_paper_table.csv')
+          assert len(t)==36 and t.weather_years.eq(15).all()
+          files=sorted(p.glob('*.png'))
+          assert len(files)==4
+          hashes={}
+          for f in files:
+            with Image.open(f) as im:
+              im.verify()
+            with Image.open(f) as im:
+              assert min(im.size)>=1200, (f,im.size)
+              hashes[f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
+          summary={
+            'source_run_15year':44209543001,
+            'source_artifact_15year':14388326204,
+            'source_run_4year_subset':43288856607,
+            'source_artifact_4year_subset':13976367223,
+            'main_years':15,
+            'main_design_paired_effects':540,
+            'main_duration_value_cases':1080,
+            'full15_main_figures':[f.name for f in files if f.name.startswith('Figure_D')],
+            'fouryear_subset_figures':[f.name for f in files if f.name.startswith('paper_s_96lp')],
+            'png_sha256':hashes,
+            'physical_hourly_renewable_integral_certified':False,
+            'figure_visual_review_approved':False,
+            'final_journal_caption_and_layout_approved':False
+          }
+          (p/'PAPER_S_V4_FIGURES_SOURCE_ADMISSION_MANIFEST.json').write_text(json.dumps(summary,indent=2)+'\n')
+          print('PAPER_S_V4_FULL15_AND_SUBSET_FIGURES_SOURCE_AND_IMAGE_QA_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-v4-original-15year-36cell-figures-plus-4year-subset
+          path: outputs/paper_s_v4_figures/
+          if-no-files-found: error
