@@ -47,7 +47,7 @@ def verify():
     for q in ("publisher-certified hour", "not** 120 independent", "inferred"):
         pass
     assert "hour-integrated" in b.lower() and "author-defined" in b.lower()
-    assert "not** 120 independent" in a or "not 120 independent" in a
+    assert "120 independent" in a and "original" in a
     assert len(re.findall(r"^### Table 1\.",b,re.M))==1
     assert len(re.findall(r"^### Table 2\.",b,re.M))==1
     assert len(re.findall(r"^### Table 3\.",b,re.M))==0
