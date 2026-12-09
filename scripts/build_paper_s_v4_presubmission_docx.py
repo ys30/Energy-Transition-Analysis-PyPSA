@@ -30,7 +30,7 @@ def clean(s):
     s=re.sub(r"\[([^\]]+)\]\(([^)]+)\)",r"\1 (\2)",s)
     return s.replace("**","").replace("&#x20;"," ").replace("`","").strip()
 
-def build_doc(source,output,kind):
+def build_doc(source,output,kind,figures_dir=None):
     md=source.read_text(encoding="utf8")
     doc=Document()
     sec=doc.sections[0]
@@ -55,7 +55,11 @@ def build_doc(source,output,kind):
     footer.text="Figures, publisher hourly energy integral and author/journal release fields remain open"
     footer.style="Caption";footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
     lines=md.splitlines()
-    i=0;table_count=0
+    i=0;table_count=0;embedded_figures=[]
+    source_figures={
+      "**Figure 2 ":"paper_s_96lp_weather_x_county_siting_main_figure.png",
+      "**Figure 4 ":"Figure_D1_3x3_spatial_weight_effect_median.png",
+    }
     while i<len(lines):
         line=lines[i].strip()
         if not line or line=="---":
@@ -108,6 +112,14 @@ def build_doc(source,output,kind):
             doc.add_paragraph(clean(line[2:]),style="List Bullet")
         else:
             doc.add_paragraph(clean(line))
+            if kind=="main" and figures_dir is not None:
+                for prefix,figure_name in source_figures.items():
+                    if line.startswith(prefix):
+                        source_file=figures_dir/figure_name
+                        if not source_file.is_file():
+                            raise FileNotFoundError(f"Source-verified figure unavailable: {source_file}")
+                        doc.add_picture(str(source_file),width=Inches(6.35))
+                        embedded_figures.append(figure_name)
         i+=1
     output.parent.mkdir(parents=True,exist_ok=True)
     doc.save(output)
@@ -131,6 +143,7 @@ def build_doc(source,output,kind):
       "sha256":hashlib.sha256(output.read_bytes()).hexdigest(),
       "tables":table_count,"paragraphs":len(fresh.paragraphs),
       "embedded_publication_figures":False,
+      "embedded_source_illustrations":embedded_figures,
       "publisher_validated_integral":False,
       "visual_layout_approved":False,
       "journal_upload_authorized":False
@@ -139,8 +152,9 @@ def build_doc(source,output,kind):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--out-dir",type=Path,default=Path("outputs/paper_s_v4_presubmission"))
+    p.add_argument("--figures-dir",type=Path,default=None)
     args=p.parse_args()
-    items=[build_doc(s,args.out_dir/n,kind) for s,n,kind in zip(SOURCES,OUTPUTS,["main","si","refs"])]
+    items=[build_doc(s,args.out_dir/n,kind,args.figures_dir) for s,n,kind in zip(SOURCES,OUTPUTS,["main","si","refs"])]
     manifest={
       "status":"AUTHOR_REVIEW_WORD_PACKAGE_NOT_JOURNAL_UPLOAD",
       "checked_main_results":"Four states/15 source years/1080 model value cases",
@@ -148,7 +162,8 @@ def main():
       "scoped_uncertainty":"Physical renewable point-to-hour energy still unverified",
       "source_reference_corrections":[4,41,48,49,66,74],
       "files":items,
-      "journal_submission_ready":False
+      "journal_submission_ready":False,
+      "illustrated_main_with_verified_subset":bool(items[0]["embedded_source_illustrations"])
     }
     (args.out_dir/"PRE_SUBMISSION_V4_MANIFEST.json").write_text(
         json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
