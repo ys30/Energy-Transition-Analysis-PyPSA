@@ -1,0 +1,92 @@
+name: Paper S R2 native county spatial smoothing 2012 and 2023 pilot
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'scripts/paper_s_r2_native_county_spatial_smoothing.py'
+      - 'tests/test_paper_s_r2_native_county_spatial_smoothing.py'
+      - '.github/workflows/paper-s-r2-native-county-spatial-smoothing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-native-2012-2023-county-smoothing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install scientific HDF5 streaming dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2' 'h5py>=3.10' 'pytest>=8,<10'
+      - name: Run synthetic spectral and aggregation QA before publisher data access
+        run: PYTHONPATH=src python -m pytest -q tests/test_paper_s_r2_native_county_spatial_smoothing.py
+      - name: Download authenticated original publisher resources (MD5 pinned)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/wind /tmp/paper-s/pv /tmp/paper-s/eia outputs/paper_s_r2_smoothing
+          download_source() {
+            local record="$1" filename="$2" dest="$3" md5="$4" attempt
+            for attempt in 1 2 3; do
+              if curl -fLsS --retry 2 --retry-all-errors --retry-delay 10 \
+                --connect-timeout 30 --max-time 3500 \
+                "https://zenodo.org/records/${record}/files/${filename}?download=1" -o "$dest" \
+                && echo "$md5  $dest" | md5sum --check; then return 0; fi
+              rm -f "$dest"
+              sleep 15
+            done
+            echo "::error::Original ReEDS publisher archive not admitted: $filename"
+            return 1
+          }
+          download_source 18422200 cf_wind-ons_reference_county.h5 /tmp/paper-s/wind.h5 0670813d0a18b688d698ca24cf67fb92
+          download_source 18407660 cf_upv_reference_county.h5 /tmp/paper-s/pv.h5 aba834ea4c592023bca47de2ba79e7ec
+          download_source 18422200 sc_wind-ons_reference_county.csv /tmp/paper-s/wind_sc.csv 49ab4e41dc386453b5fd32e5810774d4
+          download_source 18407660 sc_upv_reference_county.csv /tmp/paper-s/pv_sc.csv e10b1a64f3a67d163e739b735938eb78
+          gh run download 43124063185 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-eia860-2025-observed-fleet-versus-reeds-county-potential-weight-comparison \
+            --dir /tmp/paper-s/eia
+          test -s /tmp/paper-s/eia/paper_s_eia860_2025_vs_reeds_county_spatial_weights.csv
+      - name: Reconstruct county CF variance and 72–168h spectral component at exact source-clock times
+        run: |
+          PYTHONPATH=src python scripts/paper_s_r2_native_county_spatial_smoothing.py \
+            --wind-h5 /tmp/paper-s/wind.h5 \
+            --pv-h5 /tmp/paper-s/pv.h5 \
+            --wind-sc /tmp/paper-s/wind_sc.csv \
+            --pv-sc /tmp/paper-s/pv_sc.csv \
+            --county-shares /tmp/paper-s/eia/paper_s_eia860_2025_vs_reeds_county_spatial_weights.csv \
+            --out outputs/paper_s_r2_smoothing
+      - name: Independent 32-cell and 16 scheme-pair original-source gate
+        run: |
+          python - <<'PY'
+          import pandas as pd, json, hashlib
+          from pathlib import Path
+          p=Path("outputs/paper_s_r2_smoothing")
+          m=json.loads((p/"PAPER_S_R2_COUNTY_SMOOTHING_SOURCE_MANIFEST.json").read_text())
+          a=pd.read_csv(p/"PAPER_S_R2_COUNTY_SPATIAL_SMOOTHING_2012_2023_32_CELLS.csv")
+          b=pd.read_csv(p/"PAPER_S_R2_COUNTY_WEIGHT_SCHEME_16_PAIRED_SMOOTHING_EFFECTS.csv")
+          assert len(a)==32 and len(b)==16
+          assert set(a.source_weather_year)=={2012,2023}
+          assert set(a.technology)=={"pv","wind"}
+          assert set(a.state)=={"AZ","CO","ID","WY"}
+          assert a.n_source_counties.ge(2).all()
+          assert a.spatial_variance_reduction_fraction.between(-1e-9,1+1e-9).all()
+          assert a.share_variance_72_168h.between(-1e-9,1+1e-9).all()
+          assert a.county_weight_effective_n.ge(1).all()
+          assert m["not_physical_hour_integrated_mwh"]
+          assert m["source_year_tech_state_scheme_cells"]==32
+          assert m["within_year_scheme_pairs"]==16
+          for name,sha in m["files_sha256"].items():
+            assert hashlib.sha256((p/name).read_bytes()).hexdigest()==sha
+          print("PAPER_S_R2_DIRECT_NATIVE_COUNTY_SPATIAL_SMOOTHING_2012_2023_QA_PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-source-native-county-smoothing-2012-and-2023
+          path: outputs/paper_s_r2_smoothing/
+          if-no-files-found: error
