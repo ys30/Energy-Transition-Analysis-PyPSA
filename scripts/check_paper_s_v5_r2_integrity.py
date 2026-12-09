@@ -25,6 +25,12 @@ def verify():
     sb=SI5.read_text(encoding="utf8")
     assert len(b)>len(a) and len(sb)>len(sa)
     assert b.count("### 2.8.")==1 and b.count("### 3.8.")==1
+    assert b.count("### 3.9.")==1 and sb.count("### S12.5.")==1
+    for anchor in ("0.9587 [0.9204,0.9843]","0.9197 [0.7952,0.9692]","0.9636 [0.9149,0.9894]","0.9529 [0.8270,0.9848]"):
+        assert anchor in b, f"Missing exact independently verified weekly-source-year interval: {anchor}"
+    for anchor in ("+0.9464","+0.9107","+0.9643","−0.6802","−0.3647",
+                   "48387097932","structural equivalence"):
+        assert anchor.lower() in (b+"\n"+sb).lower(), anchor
     assert len(re.findall(r"^## S12\.",sb,re.M))==1
     base=a.split("## 3. Results",1)[1].split("## 4. Discussion",1)[0].strip()
     revised=b.split("## 3. Results",1)[1].split("### 3.8.",1)[0].strip()
