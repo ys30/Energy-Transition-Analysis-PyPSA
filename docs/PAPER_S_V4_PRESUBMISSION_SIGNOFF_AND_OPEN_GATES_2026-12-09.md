@@ -47,3 +47,10 @@ Date: 2026-12-09. **Decision: AUTHOR-REVIEW CANDIDATE; journal upload remains BL
 4. Approve final figure selection, visual inspection and references/DOI/licenses before any upload.
 
 No extra optimization runs are needed simply to regenerate the currently source-verified 3×3 figures. Do **not** merge PR #2 to main or switch Draft to Ready solely because numerical CI passes.
+
+## December 9 engineering verification — latest evidence
+
+- [Full 15-year design-grid and four-year subset plotting workflow #48369447640](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48369447640): **SUCCESS**. Original 2,880-LP source archive yielded **540 paired siting effects**, **36 design cells each with 15 weather years**, and four image files; completed PNG schema and readability checks after the 2100×1125-pixel original four-year heatmap was correctly admitted. Official [figure artifact 16317022438](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48369447640/artifacts/16317022438). **Artifact byte/source and image structural QA PASS, final editorial visual/placement approval still OPEN**.
+- [Complete project CI #48369641038](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48369641038): **SUCCESS** on its then-current commit. New Word builder changes require a separate current-commit CI result.
+- Word generator [#48369641081](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48369641081) previously **FAILED** due to literal `\\n` in a script continuation, corrected at commit `bfc6840938e5f0ccd51751876afdeb56508e1b9f`. Latest [Word package #48372857808](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48372857808) has been triggered; **do not assume success** until completed and actual three-DOCX SHA manifest inspected.
+- Original scientific conclusion, frozen numerical LP inputs/outputs and full v3→v4 Results/SI source paragraph identity remain intact. Figure plotting and Word creation are **non-solver postprocessing only**.
