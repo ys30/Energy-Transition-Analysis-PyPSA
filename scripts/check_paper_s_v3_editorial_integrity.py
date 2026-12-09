@@ -62,7 +62,7 @@ def check(manuscript: str, supplement: str) -> None:
     if "not independently" not in main.lower():
         raise ValueError("Missing source-energy admission disclaimer")
     # Curated references are a reviewed subset, not the original 74-entry list.
-    # Require one-to-one DOI coverage and in-text attribution for each of 18
+    # Require one-to-one DOI coverage and in-text attribution for each of 20
     # author-year citations, with no duplicate DOI that could mask an error.
     core={
         "Zerrahn et al., 2018":"10.1016/j.euroecorev.2018.07.004",
@@ -83,9 +83,11 @@ def check(manuscript: str, supplement: str) -> None:
         "Dowling et al., 2020":"10.1016/j.joule.2020.07.007",
         "Sepulveda et al., 2021":"10.1038/s41560-021-00796-8",
         "Denholm & Mai, 2019":"10.1016/j.renene.2018.06.079",
+        "Maclaurin et al., 2021":"10.2172/1563140",
+        "Frysztacki et al., 2021":"10.1016/j.apenergy.2021.116726",
     }
-    if len(core)!=18 or len(set(core.values()))!=18:
-        raise ValueError("Curated citation register not 18 unique sources")
+    if len(core)!=20 or len(set(core.values()))!=20:
+        raise ValueError("Curated citation register not 20 unique sources")
     refsec=main.split("## Selected externally checked scholarly and software references (partial; not a final bibliography)",1)
     if len(refsec)!=2:
         raise ValueError("Curated bibliography section missing")
@@ -96,7 +98,7 @@ def check(manuscript: str, supplement: str) -> None:
             raise ValueError(f"Selected verified source never cited in prose: {name}")
         if references.count("https://doi.org/"+doi)!=1:
             raise ValueError(f"Selected bibliography DOI missing or duplicated: {doi}")
-    if "18 selected entries" not in references:
+    if "20 selected scholarly" not in references:
         raise ValueError("Current curated subset count outdated")
     # Four original v1 publisher datasets must be exactly cited in Methods
     # and in the separate publisher-source bibliography, never silently v2.
@@ -118,6 +120,19 @@ def check(manuscript: str, supplement: str) -> None:
     for required in ("CC BY 4.0","instantaneous on-the-hour","hour-ending MWh/h"):
         if required not in main:
             raise ValueError(f"Publisher-record source gate omitted: {required}")
+    # EIA 2025 and the exact revised 2025 ATB v2 workbook are distinct
+    # institution/publisher citations, not part of the 20-paper subset.
+    official=main.split("## Official EIA and ATB data-source citations (scoped to source identity)",1)
+    if len(official)!=2:
+        raise ValueError("Official EIA/ATB bibliography missing")
+    official_refs=official[1].split("## Original publisher dataset citations",1)[0]
+    for token in ("https://www.eia.gov/electricity/data/eia860/",
+                  "https://data.openei.org/submissions/8759",
+                  "2025_v2_Workbook_11-11-2026.xlsx"):
+        if token not in official_refs:
+            raise ValueError(f"Missing exact public primary data source: {token}")
+    if "Operable worksheet includes operating, standby and out-of-service" not in main:
+        raise ValueError("EIA-860 Operable is incorrectly conflated with currently operating")
     print("PAPER_S_V3_MAIN_SI_EDITORIAL_QA_PASS")
     print(f"Six strata: {len(table)}; flips: {flips}; positive: {original_pos}->{alternative_pos}")
     print("Scope: main four-state population separate; Idaho 120-pair model-only audit")
