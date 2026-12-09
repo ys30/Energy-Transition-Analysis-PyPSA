@@ -1,0 +1,64 @@
+name: Paper S R2 IPCO original 2023 seven-day residual correlation bootstrap
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'scripts/paper_s_r2_ipco_sevenday_block_residual_bootstrap.py'
+      - '.github/workflows/paper-s-r2-ipco-7day-residual-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-hour-matched-seven-calendar-day-blocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install non-solver matched-hour statistics dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Retrieve original 2023 IPCO observed and two-model source-hour artifact
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s-r2-ipco outputs/paper_s_r2_ipco7day
+          gh run download 44463644188 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-daily-transfer-proxy-and-ipco-2023-shape-source-gates \
+            --dir /tmp/paper-s-r2-ipco
+          test -s /tmp/paper-s-r2-ipco/ipco/I6_IPCO_original2023_matched_pairs.csv.gz
+      - name: Source-recompute residuals then paired within-month seven-calendar-day moving-block Δr uncertainty
+        run: |
+          python scripts/paper_s_r2_ipco_sevenday_block_residual_bootstrap.py \
+            --matched-csv /tmp/paper-s-r2-ipco/ipco/I6_IPCO_original2023_matched_pairs.csv.gz \
+            --out outputs/paper_s_r2_ipco7day
+      - name: Reject 2023-fleet / second-year / source-hour energy overclaims
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd,json,hashlib,numpy as np
+          p=Path("outputs/paper_s_r2_ipco7day")
+          csv=p/"PAPER_S_R2_IPCO_2023_SEVENDAY_MONTH_STRATIFIED_RESIDUAL_BOOTSTRAP.csv"
+          d=pd.read_csv(csv)
+          m=json.loads((p/"PAPER_S_R2_IPCO_WEEK_BLOCK_MANIFEST.json").read_text())
+          assert len(d)==2 and set(d.fuel)=={"wind","solar"}
+          assert d.source_matched_hours.eq(8743).all()
+          assert d.source_operating_generator_county_weight_year.eq(2025).all()
+          assert d.source_year.eq(2023).all()
+          assert d.bootstrap_replicates.eq(2000).all() and d.blocks_calendar_days.eq(7).all()
+          assert m["n_true_observed_years"]==1 and m["block_days"]==7
+          assert not m["matched_2023_fleet_geography"]
+          assert not m["physically_integrated_hour_energy"]
+          assert np.all(d.delta_r_95_lo<=d.fleet_minus_potential_residual_delta_r)
+          assert np.all(d.fleet_minus_potential_residual_delta_r<=d.delta_r_95_hi)
+          assert hashlib.sha256(csv.read_bytes()).hexdigest()==m["raw_csv_sha256"]
+          print("PAPER_S_R2_IPCO_2023_7DAY_PAIRED_RESIDUAL_INTERVALS_VALIDATED")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-IPCO-2023-7day-BA-residual-shape-intervals
+          path: outputs/paper_s_r2_ipco7day/
+          if-no-files-found: error
