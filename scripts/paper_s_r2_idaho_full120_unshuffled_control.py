@@ -54,7 +54,7 @@ def run(source120,baseline60,pilot6,out):
 
     if len(pil)!=6 or not {"weather_year","mode","shape_effect","unpermuted_shape_effect"}.issubset(pil.columns):
         raise ValueError("Missing exact 6-pilot source join")
-    pilot=x[x.replicate==0].merge(pil[["weather_year","mode","shape_effect"]],
+    pilot=x[x.replicate==0].merge(pil[["weather_year","mode","shape_effect","unpermuted_shape_effect"]],
         on=["weather_year","mode"],validate="one_to_one")
     if len(pilot)!=6 or not np.allclose(pilot[COL],pilot.shape_effect,atol=1e-8,rtol=0):
         raise ValueError("Seed zero of original 120 not source-identical to six-pilot")
