@@ -19,16 +19,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Run v5 scientific/editorial/frozen cohort consistency gates
         run: |
-          python -m py_compile scripts/check_paper_s_v5_presubmission.py
-          python -m py_compile scripts/build_paper_s_v5_presubmission_docx.py
+          python -m py_compile scripts/check_paper_s_v5_r2_integrity.py
+          python -m py_compile scripts/build_paper_s_v5_r2_docx.py
           python scripts/check_paper_s_74_bibliography_structure.py
-          python scripts/check_paper_s_v5_presubmission.py
+          python scripts/check_paper_s_v5_r2_integrity.py
       - name: Recover successfully verified 15-year original figure artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,7 +48,7 @@ jobs:
       - name: Generate manuscript, SI and corrected reference Word review copies
         run: |
           python -m pip install 'python-docx>=1.1,<2'
-          python scripts/build_paper_s_v5_presubmission_docx.py --out-dir outputs/paper_s_v5_presubmission \
+          python scripts/build_paper_s_v5_r2_docx.py --out-dir outputs/paper_s_v5_presubmission \
             --figures-dir /tmp/paper-s-v5-verified-figures
       - name: Verify generated file authenticity and release-manifest restrictions
         run: |
