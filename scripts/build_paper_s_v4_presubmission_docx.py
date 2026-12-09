@@ -113,15 +113,22 @@ def build_doc(source,output,kind,figures_dir=None):
         elif line.startswith(("- ","* ")):
             doc.add_paragraph(clean(line[2:]),style="List Bullet")
         else:
-            doc.add_paragraph(clean(line))
-            if kind=="main" and figures_dir is not None:
-                for prefix,figure_name in source_figures.items():
-                    if line.startswith(prefix):
-                        source_file=figures_dir/figure_name
-                        if not source_file.is_file():
-                            raise FileNotFoundError(f"Source-verified figure unavailable: {source_file}")
-                        doc.add_picture(str(source_file),width=Inches(6.35))
-                        embedded_figures.append(figure_name)
+            matching_figure=next((figure_name for prefix,figure_name in source_figures.items()
+                                  if kind=="main" and figures_dir is not None
+                                  and line.startswith(prefix)),None)
+            if matching_figure:
+                source_file=figures_dir/matching_figure
+                if not source_file.is_file():
+                    raise FileNotFoundError(f"Source-verified figure unavailable: {source_file}")
+                doc.add_picture(str(source_file),width=Inches(6.35))
+                # Figure and caption stay adjacent; avoid orphaned captions
+                # on the previous page, while keeping text and pixels unchanged.
+                doc.paragraphs[-1].paragraph_format.keep_with_next=True
+                cap=doc.add_paragraph(clean(line))
+                cap.paragraph_format.keep_together=True
+                embedded_figures.append(matching_figure)
+            else:
+                doc.add_paragraph(clean(line))
         i+=1
     output.parent.mkdir(parents=True,exist_ok=True)
     doc.save(output)
