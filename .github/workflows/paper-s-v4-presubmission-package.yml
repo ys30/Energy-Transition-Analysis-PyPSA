@@ -35,15 +35,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/paper-s-v4-verified-figures
-          gh run download 48369447640 --repo "$GITHUB_REPOSITORY" \\
-            --name paper-s-v4-original-15year-36cell-figures-plus-4year-subset \\
+          gh run download 48369447640 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-v4-original-15year-36cell-figures-plus-4year-subset \
             --dir /tmp/paper-s-v4-verified-figures
           test -s /tmp/paper-s-v4-verified-figures/Figure_D1_3x3_spatial_weight_effect_median.png
           test -s /tmp/paper-s-v4-verified-figures/paper_s_96lp_weather_x_county_siting_main_figure.png
       - name: Generate manuscript, SI and corrected reference Word review copies
         run: |
           python -m pip install 'python-docx>=1.1,<2'
-          python scripts/build_paper_s_v4_presubmission_docx.py --out-dir outputs/paper_s_v4_presubmission \\
+          python scripts/build_paper_s_v4_presubmission_docx.py --out-dir outputs/paper_s_v4_presubmission \
             --figures-dir /tmp/paper-s-v4-verified-figures
       - name: Verify generated file authenticity and release-manifest restrictions
         run: |
