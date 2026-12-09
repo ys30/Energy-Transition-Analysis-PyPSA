@@ -204,3 +204,18 @@ A new [source-verification report](PAPER_S_R2_SOC_HORIZON_CORRELATION_INTERVALS_
 **Critical noncausal identity:** The 8760 h original source-transfer maximizing problem is nearly a linearly equivalent fixed-cost optimization to the original annual economic objective; the perfect r is a model algebra check and must **not** be portrayed as independent evidence of a physical hourly persistence mechanism, climate sampling confidence or external grid validation.
 
 [CI source run](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48387097932), [12-result CSV and source SHA manifest](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48387097932/artifacts/16326873275). Physical source-point-to-hour integral and observed-generator vintage matching remain unverified.
+
+### S12.6. IPCO BA observed-2023 deseasonalized source-shape and seven-day block intervals
+
+The 2023 IPCO source-hour verification [CI 48395243117](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48395243117) used exactly 8,743 original valid UTC matched source-hour pairs **per fuel**, with EIA-930 IPCO adjusted reported solar/wind MW versus original native ReEDS source-weighted instantaneous county wind/PV CF. The 2025 county distribution was extracted only from EIA-860 generators of **OP** status; this does **not** imply 2023-vintage in-service fleet reconstruction or equal Idaho/IPCO boundaries. Each original source series was normalized by its 2023 matched-hour mean; the residual was computed from original month × fixed CST UTC−06 local-hour climatology, held fixed in subsequent resamples.
+
+For each fuel, 2,000 seed-stable bootstrap resamples retained the same observed and modeled paired hour indexes, sampling **contiguous 7-calendar-day moving windows within each original local month** until each month contained its original number of available source hour records (possibly truncating the last drawn window). Correlations were calculated on resampled original pre-deseasonalized residual triplets, and intervals are percentile 2.5/97.5 quantiles of **the directly paired EIA-minus-potential Δr distribution**, not the difference of separate correlation CI bounds.
+
+| Fuel | Original source-potential residual Pearson r | EIA2025 county-weight residual Pearson r | EIA−potential Δr | 95% month-stratified 7-day block percentile interval |
+|---|---:|---:|---:|---:|
+| Solar | +0.819215 | +0.906099 | **+0.086884** | **[+0.069592, +0.104568]** |
+| Wind | +0.699004 | +0.697541 | **−0.001463** | **[−0.016615, +0.021923]** |
+
+The previously source-verified **one-day** block residualization sensitivity returned solar [+0.069617,+0.107404] and wind [−0.022566,+0.020352], conditional on the *same single observed 2023 BA series*. Seven-day and one-day intervals are not independent experiments, and neither accounts for uncertain month×hour climatology fitting.
+
+This addresses the reviewer request for a **seven-day serial-correlation-aware descriptive interval** only. The source holds **one observed 2023 weather year and a 2025 generator geography**; 2023 same-vintage BA-coded site capacities, a comparable second BA, and physically harmonized original instantaneous ReEDS samples versus EIA hour-ending adjusted MW remain separate **OPEN** requirements. There is no claim of measured 2030 battery value or general model deployment accuracy. Source details and SHA manifest: [R2 seven-day verified evidence](PAPER_S_R2_IPCO_2023_SEVENDAY_RESIDUAL_INTERVALS_VERIFIED_2026-12-09.md); [authentic CSV artifact](https://github.com/ys30/Energy-Transition-Analysis-PyPSA/actions/runs/48395243117/artifacts/16330552735).
