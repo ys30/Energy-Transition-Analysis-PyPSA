@@ -52,17 +52,15 @@ def run(source120,baseline60,pilot6,out):
         x.fleet_contribution-x.potential_contribution,rtol=0,atol=1e-7):
         raise ValueError("Paired intervention component identity broken")
 
-    if len(pil)!=6 or not {"weather_year","mode","shape_effect"}.issubset(pil.columns):
+    if len(pil)!=6 or not {"weather_year","mode","shape_effect","unpermuted_shape_effect"}.issubset(pil.columns):
         raise ValueError("Missing exact 6-pilot source join")
     pilot=x[x.replicate==0].merge(pil[["weather_year","mode","shape_effect"]],
         on=["weather_year","mode"],validate="one_to_one")
     if len(pilot)!=6 or not np.allclose(pilot[COL],pilot.shape_effect,atol=1e-8,rtol=0):
         raise ValueError("Seed zero of original 120 not source-identical to six-pilot")
     if not np.allclose(pilot.both_tech_equal_shape_effect,
-                       pilot[COL]-pil.merge(pilot[["weather_year","mode",COL]],
-                           on=["weather_year","mode"],validate="one_to_one")[COL].to_numpy()*0
-                       +pilot.both_tech_equal_shape_effect,rtol=0,atol=1e-12):
-        raise ValueError("Impossible baseline mismatch")
+                       pilot.unpermuted_shape_effect,rtol=0,atol=1e-8):
+        raise ValueError("Original no-shuffle year baselines disagree with independent pilot")
 
     group=x.groupby(["weather_year","mode"],sort=True).agg(
         n_shuffled_replicates=(COL,"size"),
