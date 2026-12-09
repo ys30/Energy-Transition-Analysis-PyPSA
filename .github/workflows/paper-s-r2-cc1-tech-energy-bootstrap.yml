@@ -1,0 +1,61 @@
+name: Paper S R2 CC1 separately energy matched confidence intervals
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'scripts/paper_s_r2_cc1_separate_energy_bootstrap.py'
+      - '.github/workflows/paper-s-r2-cc1-tech-energy-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit-existing-120lp-contrasts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Download existing VERIFIED independent wind/PV energy-matched 120 LP output
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s-r2-cc1
+          gh run download 47494974271 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-Cc1-wind-PV-independent-energy-120LP-validated \
+            --dir /tmp/paper-s-r2-cc1
+          test -s /tmp/paper-s-r2-cc1/cc1_60_individual_technology_equal_pairs.csv
+          test -s /tmp/paper-s-r2-cc1/cc1_individual_tech_manifest.json
+      - name: Recompute deterministic descriptive percentile intervals without solver
+        run: |
+          python scripts/paper_s_r2_cc1_separate_energy_bootstrap.py \
+            --source /tmp/paper-s-r2-cc1/cc1_60_individual_technology_equal_pairs.csv \
+            --out outputs/paper_s_r2_cc1
+      - name: Fail closed on missing source records, intervals, manuscript scope
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd,json,hashlib
+          o=Path("outputs/paper_s_r2_cc1")
+          csv=o/"PAPER_S_R2_4STATE_5COMPONENT_CC1_BOOTSTRAP.csv"
+          d=pd.read_csv(csv)
+          m=json.loads((o/"PAPER_S_R2_CC1_INTERVALS_MANIFEST.json").read_text())
+          assert len(d)==20 and d.n_source_weather_years.eq(15).all()
+          assert (d.ci_95_percentile_lo<=d["median"]).all()
+          assert (d["median"]<=d.ci_95_percentile_hi).all()
+          assert m["pair_level_identity_checked"] is True
+          assert m["draws"]==20000 and m["source_weather_years"]==15
+          assert m["causal_decomposition_unique"] is False
+          assert m["renewable_nameplate_preserved"] is False
+          assert hashlib.sha256(csv.read_bytes()).hexdigest()==m["csv_sha256"]
+          print("PAPER_S_R2_CC1_VERIFIED_120_LP_PAIRED_YEAR_CI_PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-cc1-separate-wind-pv-equal-energy-intervals
+          path: outputs/paper_s_r2_cc1/
+          if-no-files-found: error
