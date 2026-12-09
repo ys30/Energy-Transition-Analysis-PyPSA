@@ -46,6 +46,18 @@ def check():
     mod=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.check(str(MAIN),str(SI))
+    # All previously source-audited numerical Results 3.1–3.7 are frozen.
+    # Version 4 is an editorial release candidate, not an unsanctioned rerun.
+    prev=Path("docs/PAPER_S_INTEGRATED_ENGLISH_MANUSCRIPT_V3_2026-12-07.md").read_text(encoding="utf-8")
+    prev_results=prev.split("## 3. Results",1)[1].split("## 4. Discussion",1)[0]
+    new_results=main.split("## 3. Results",1)[1].split("## 4. Discussion",1)[0]
+    if prev_results!=new_results:
+        raise ValueError("V4 modified originally audited main Results 3.1–3.7")
+    old_si=Path("docs/PAPER_S_SUPPLEMENTARY_INFORMATION_V3_2026-12-07.md").read_text(encoding="utf-8")
+    old_main_si=old_si.split("## S1.",1)[1]
+    new_main_si=si.split("## S1.",1)[1].split("## S11.",1)[0]
+    if old_main_si.rstrip()!=new_main_si.rstrip():
+        raise ValueError("V4 modified source-audited original SI S1–S10")
     print("PAPER_S_V4_PRESUBMISSION_EDITORIAL_GATE_PASS")
     print("Automated pass only; source-hour physical, figures and author releases BLOCKED")
 
