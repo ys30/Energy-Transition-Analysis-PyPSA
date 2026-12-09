@@ -58,6 +58,19 @@ jobs:
           assert len(data["files"])==3
           assert data["illustrated_main_with_verified_subset"] is True
           assert len(data["files"][0]["embedded_source_illustrations"])==2
+          from zipfile import ZipFile
+          main_doc=Path(data["files"][0]["file"])
+          with ZipFile(main_doc) as z:
+              embedded=[n for n in z.namelist() if n.startswith("word/media/") and n.lower().endswith((".png",".jpg",".jpeg"))]
+              assert len(embedded)==2, embedded
+              from hashlib import sha256
+              actual={sha256(z.read(n)).hexdigest() for n in embedded}
+              originals={
+                  sha256(Path("/tmp/paper-s-v4-verified-figures",name).read_bytes()).hexdigest()
+                  for name in data["files"][0]["embedded_source_illustrations"]
+              }
+              assert actual==originals, "Word images differ from independently validated source images"
+          print("PAPER_S_V4_TWO_EMBEDDED_FIGURES_EXACT_SOURCE_BYTES_PASS")
           for x in data["files"]:
               path=Path(x["file"])
               assert path.exists() and path.stat().st_size>15000
