@@ -8,6 +8,8 @@ name: Paper T all-state HDF5 precision and control tails
       - 'src/energy_transition/paper_t_all_state_precision.py'
       - 'src/energy_transition/paper_t_t3_t4_diagnostics.py'
       - 'tests/test_paper_t_t3_t4_diagnostics.py'
+      - 'src/energy_transition/paper_t_t2_idaho_bootstrap.py'
+      - 'tests/test_paper_t_t2_idaho_bootstrap.py'
 permissions:
   contents: read
   actions: read
@@ -80,6 +82,26 @@ jobs:
           assert len(list(csv.DictReader((d/'t3_30_case_rounding_core_tail.csv').open())))==30
           assert len(list(csv.DictReader((d/'t4_360_case_monthly_lags.csv').open())))==360
           print('PASS: 30 state-year rounding audits and 360 monthly common-support checks')
+          PY
+      - name: Unit-check Idaho 2/4 lag bootstrap on known true fixture
+        run: PYTHONPATH=src python -m pytest -q tests/test_paper_t_t2_idaho_bootstrap.py
+      - name: Run 200-replicate day/week block bootstrap for 2030 2040 2050
+        run: |
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src python -m energy_transition.paper_t_t2_idaho_bootstrap \
+            --efs-hourly /tmp/efs/outputs/efs-core-west-2030-2040-2050-hourly.csv.gz \
+            --reeds-h5 /tmp/reeds/demand_EFS_REFERENCE.h5 \
+            --replicates 200 \
+            --outdir outputs/paper_t_t3_t4
+      - name: Verify six original-source confidence interval strata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('outputs/paper_t_t3_t4/t2_idaho_day_week_block_ci.json').read_text())
+          assert len(x['rows'])==6
+          assert all(z['replicates']==200 for z in x['rows'])
+          assert all(len(z['four_lag_ci_95'])==4 for z in x['rows'])
+          print('PASS: 3 years x 2 original-index block lengths')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
