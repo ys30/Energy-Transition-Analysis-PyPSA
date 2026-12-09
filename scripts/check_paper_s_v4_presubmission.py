@@ -35,7 +35,7 @@ def check():
     assert "source-audited plot run 48376355761" in main
     assert "source plotting and image structure verified" in main
     assert "four years, not the full 15-year" in main
-    assert "final plot not yet visually admitted" in main.lower()
+    assert "journal-scale visual approval pending" in main.lower()
     assert "not a target-journal-compliant final bibliography" in main.lower()
     assert "hour-ending" in main and "instantaneous" in main
     assert "1,080" in main and "114/120" in main and "6/120" in main
