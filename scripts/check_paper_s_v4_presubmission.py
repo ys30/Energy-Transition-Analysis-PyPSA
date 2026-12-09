@@ -21,8 +21,17 @@ def check():
     assert "not an accepted journal supplement" in si.lower()
     assert "## Candidate figures, tables and evidence-bound captions" in main
     assert all(k in main for k in ("**Figure 1", "**Figure 2", "**Figure 3", "**Figure 4",
-                                    "**Table 1", "**Table 2", "**Table 3",
+                                    "**Table 1", "**Table 2", "**Supplementary model-controls table",
                                     "Supplementary Table S10"))
+    # Results already typeset Tables 1/2; caption ledger must not create
+    # a second incompatible Table 1/2/3 declaration.
+    assert len(re.findall(r"^### Table 1\\.",main,re.M))==1
+    assert len(re.findall(r"^### Table 2\\.",main,re.M))==1
+    assert len(re.findall(r"^### Table 3\\.",main,re.M))==0
+    assert "Table 1 (already typeset in Results §3.3" in main
+    assert "Table 2 (already typeset in Results §3.4" in main
+    assert "no Table 3 is claimed to exist in the main text" in main
+    assert "Figures 1 and 3 remain source-linked caption placeholders" in main
     assert "four years, not the full 15-year" in main
     assert "final plot not yet visually admitted" in main.lower()
     assert "not a target-journal-compliant final bibliography" in main.lower()
