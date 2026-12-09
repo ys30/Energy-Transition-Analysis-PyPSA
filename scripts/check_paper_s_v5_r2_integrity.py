@@ -26,6 +26,15 @@ def verify():
     assert len(b)>len(a) and len(sb)>len(sa)
     assert b.count("### 2.8.")==1 and b.count("### 3.8.")==1
     assert b.count("### 3.9.")==1 and sb.count("### S12.5.")==1
+    assert b.count("### 3.10.")==1 and sb.count("### S12.6.")==1
+    for anchor in ("0.819215","0.906099","+0.086884",
+                   "+0.069592","+0.104568",
+                   "0.699004","0.697541","−0.001463",
+                   "−0.016615","+0.021923","48395243117"):
+        assert anchor in b+"\\n"+sb, f"Missing source-admitted 7-day IPCO result: {anchor}"
+    assert "8,743" in b and "2025" in b and "2023" in b
+    assert "IPCO BA" in b and "seven-day" in b
+    assert "within-month" in sb and "7-calendar-day" in sb
     for anchor in ("0.9587 [0.9204,0.9843]","0.9197 [0.7952,0.9692]","0.9636 [0.9149,0.9894]","0.9529 [0.8270,0.9848]"):
         assert anchor in b, f"Missing exact independently verified weekly-source-year interval: {anchor}"
     for anchor in ("+0.9464","+0.9107","+0.9643","−0.6802","−0.3647",
