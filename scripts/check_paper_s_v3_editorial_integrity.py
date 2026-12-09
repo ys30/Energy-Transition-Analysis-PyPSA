@@ -62,7 +62,7 @@ def check(manuscript: str, supplement: str) -> None:
     if "not independently" not in main.lower():
         raise ValueError("Missing source-energy admission disclaimer")
     # Curated references are a reviewed subset, not the original 74-entry list.
-    # Require one-to-one DOI coverage and in-text attribution for each of 32
+    # Require one-to-one DOI coverage and in-text attribution for each of 38
     # author-year citations, with no duplicate DOI that could mask an error.
     core={
         "Zerrahn et al., 2018":"10.1016/j.euroecorev.2018.07.004",
@@ -97,9 +97,15 @@ def check(manuscript: str, supplement: str) -> None:
         "Ruhnau & Qvist, 2022":"10.1088/1748-9326/ac4dc8",
         "Hilbers et al., 2019":"10.1016/j.apenergy.2019.04.110",
         "Craig et al., 2022":"10.1016/j.joule.2022.05.010",
+        "Draxl et al., 2015":"10.1016/j.apenergy.2015.03.121",
+        "Sengupta et al., 2018":"10.1016/j.rser.2018.03.003",
+        "Pfenninger & Staffell, 2016":"10.1016/j.energy.2016.08.060",
+        "Staffell & Pfenninger, 2016":"10.1016/j.energy.2016.08.068",
+        "Lopez et al., 2021":"10.1016/j.energy.2021.120044",
+        "Mai et al., 2021":"10.1016/j.energy.2021.119998",
     }
-    if len(core)!=32 or len(set(core.values()))!=32:
-        raise ValueError("Curated citation register not 32 unique sources")
+    if len(core)!=38 or len(set(core.values()))!=38:
+        raise ValueError("Curated citation register not 38 unique sources")
     refsec=main.split("## Selected externally checked scholarly and software references (partial; not a final bibliography)",1)
     if len(refsec)!=2:
         raise ValueError("Curated bibliography section missing")
@@ -110,7 +116,7 @@ def check(manuscript: str, supplement: str) -> None:
             raise ValueError(f"Selected verified source never cited in prose: {name}")
         if references.count("https://doi.org/"+doi)!=1:
             raise ValueError(f"Selected bibliography DOI missing or duplicated: {doi}")
-    if "32 selected scholarly" not in references:
+    if "38 selected scholarly" not in references:
         raise ValueError("Current curated subset count outdated")
     # Four original v1 publisher datasets must be exactly cited in Methods
     # and in the separate publisher-source bibliography, never silently v2.
