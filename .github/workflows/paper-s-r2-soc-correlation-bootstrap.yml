@@ -1,0 +1,64 @@
+name: Paper S R2 source-year SOC correlation intervals
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - 'scripts/paper_s_r2_soc_correlation_bootstrap.py'
+      - '.github/workflows/paper-s-r2-soc-correlation-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fourstate-common-penetration-correlation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3' 'scipy>=1.11,<2'
+      - name: Download exact original four-state common R1.5 15-year source-horizon artifact
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s-r2-soc
+          gh run download 44919128370 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-CO-R15-180LP-common-design-15-year-4state-comparator \
+            --dir /tmp/paper-s-r2-soc
+          test -s /tmp/paper-s-r2-soc/Y2_common_R15_60_siting_effect_pairs.csv
+          test -s /tmp/paper-s-r2-soc/Y3_common_R15_four_state_summary.csv
+      - name: Compute Pearson original-year descriptive intervals and original Spearman
+        run: |
+          python scripts/paper_s_r2_soc_correlation_bootstrap.py \
+            --pairs /tmp/paper-s-r2-soc/Y2_common_R15_60_siting_effect_pairs.csv \
+            --summary /tmp/paper-s-r2-soc/Y3_common_R15_four_state_summary.csv \
+            --out outputs/paper_s_r2_soc_intervals
+      - name: Check source-year support, all 12 correlations and conditional scope
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          import pandas as pd
+          p=Path("outputs/paper_s_r2_soc_intervals")
+          f=p/"PAPER_S_R2_COMMON_R15_SOC_CORRELATIONS_INTERVALS.csv"
+          d=pd.read_csv(f)
+          m=json.loads((p/"PAPER_S_R2_SOC_CORRELATION_INTERVALS_MANIFEST.json").read_text())
+          assert len(d)==12 and d.weather_years.eq(15).all()
+          assert set(d.state)=={"AZ","CO","ID","WY"}
+          assert set(d.horizon)=={"daily","weekly","annual"}
+          assert d.R.eq(1.5).all() and m["source_year_effect_pairs"]==60
+          assert (d.pearson_percentile_95_lo<=d.pearson_r+1e-9).all()
+          assert (d.pearson_r<=d.pearson_percentile_95_hi+1e-9).all()
+          assert m["annual_r_one_is_structural_objective_equivalence"]
+          assert not m["independent_climate_inference"]
+          assert hashlib.sha256(f.read_bytes()).hexdigest()==m["csv_sha256"]
+          print("PAPER_S_R2_SOC_12_CORRELATION_INTERVALS_ORIGINAL_SOURCE_QA_PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-12-soc-horizon-source-year-correlation-intervals
+          path: outputs/paper_s_r2_soc_intervals/
+          if-no-files-found: error
