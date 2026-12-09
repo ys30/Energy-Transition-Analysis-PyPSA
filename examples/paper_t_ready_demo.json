@@ -1,0 +1,29 @@
+{
+  "source_pair": "DEMONSTRATION ONLY: two synthetic hourly source series with author-declared identical physical timeline",
+  "evidence": {
+    "source_integrity": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented source_integrity; not independent publisher verification"
+    },
+    "native_calendar": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented native_calendar; not independent publisher verification"
+    },
+    "physical_crosswalk": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented physical_crosswalk; not independent publisher verification"
+    },
+    "weather_year": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented weather_year; not independent publisher verification"
+    },
+    "geography": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented geography; not independent publisher verification"
+    },
+    "join_uniqueness": {
+      "passed": true,
+      "basis": "Illustrative author assertion that the synthetic pair has documented join_uniqueness; not independent publisher verification"
+    }
+  }
+}
