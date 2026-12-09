@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper T self-attested six-gate temporal provenance passport",
+  "description": "Structural checks only; even six declared passes never authorize a physical join.",
+  "type": "object",
+  "required": [
+    "source_pair",
+    "evidence"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "source_pair": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "source_integrity",
+        "native_calendar",
+        "physical_crosswalk",
+        "weather_year",
+        "geography",
+        "join_uniqueness"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_integrity": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "native_calendar": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "physical_crosswalk": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "weather_year": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "geography": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "join_uniqueness": {
+          "type": "object",
+          "required": [
+            "passed",
+            "basis"
+          ],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}
