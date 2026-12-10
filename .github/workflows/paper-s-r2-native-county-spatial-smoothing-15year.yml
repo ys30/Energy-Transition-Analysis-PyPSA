@@ -60,13 +60,13 @@ jobs:
             --wind-sc /tmp/paper-s/wind_sc.csv \
             --pv-sc /tmp/paper-s/pv_sc.csv \
             --county-shares /tmp/paper-s/eia/paper_s_eia860_2025_vs_reeds_county_spatial_weights.csv \
-            --out outputs/paper_s_r2_smoothing
+            --out outputs/paper_s_r2_smoothing_15year
       - name: Independent full 240-cell and 120 scheme-pair original-source gate
         run: |
           python - <<'PY'
           import pandas as pd, json, hashlib
           from pathlib import Path
-          p=Path("outputs/paper_s_r2_smoothing")
+          p=Path("outputs/paper_s_r2_smoothing_15year")
           m=json.loads((p/"PAPER_S_R2_COUNTY_SMOOTHING_15Y_SOURCE_MANIFEST.json").read_text())
           a=pd.read_csv(p/"PAPER_S_R2_COUNTY_SPATIAL_SMOOTHING_15Y_240_CELLS.csv")
           b=pd.read_csv(p/"PAPER_S_R2_COUNTY_WEIGHT_SCHEME_15Y_120_PAIRED_EFFECTS.csv")
@@ -122,8 +122,35 @@ jobs:
                 assert a[col].astype(str).equals(b[col].astype(str)), (old_name,col)
           print("PAPER_S_R2_15Y_REPRODUCES_ORIGINAL_2012_2023_PILOT_PASS")
           PY
+      - name: Match full 15 source years to independent original and equal-energy LP cases
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/lp /tmp/paper-s/energy
+          gh run download 44209543001 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-nine-design-point-wind-share-penetration-2880-new-lp-results \
+            --dir /tmp/paper-s/lp
+          gh run download 47494974271 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-Cc1-wind-PV-independent-energy-120LP-validated \
+            --dir /tmp/paper-s/energy
+          python scripts/paper_s_r2_source_county_lp_15year_join.py \
+            --smoothing outputs/paper_s_r2_smoothing_15year/PAPER_S_R2_COUNTY_WEIGHT_SCHEME_15Y_120_PAIRED_EFFECTS.csv \
+            --grid /tmp/paper-s/lp/paper_s_design_grid_540_paired_siting_effects.csv \
+            --energy /tmp/paper-s/energy/cc1_60_individual_technology_equal_pairs.csv \
+            --out outputs/paper_s_r2_smoothing_15year/join
+          python - <<'PY'
+          import pandas as pd, json
+          from pathlib import Path
+          p=Path("outputs/paper_s_r2_smoothing_15year/join")
+          a=pd.read_csv(p/"PAPER_S_R2_SOURCE_LP_EXACT_MATCHED_STATE_YEARS.csv")
+          m=json.loads((p/"PAPER_S_R2_SOURCE_LP_JOIN_MANIFEST.json").read_text())
+          assert len(a)==60 and m["n_source_tech_year_pairs"]==120
+          assert m["independent_lp_max_discrepancy"]<1e-7
+          assert set(a.state)=={"AZ","CO","ID","WY"}
+          assert a.groupby("state").source_weather_year.nunique().eq(15).all()
+          print("PAPER_S_R2_15Y_SOURCE_LP_60_STATE_YEAR_JOIN_QA_PASS")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: paper-s-r2-source-native-county-smoothing-all-15years
-          path: outputs/paper_s_r2_smoothing/
+          path: outputs/paper_s_r2_smoothing_15year/
           if-no-files-found: error
