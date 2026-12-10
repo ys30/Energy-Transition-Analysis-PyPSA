@@ -85,6 +85,43 @@ jobs:
             assert hashlib.sha256((p/name).read_bytes()).hexdigest()==sha
           print("PAPER_S_R2_DIRECT_NATIVE_COUNTY_SPATIAL_SMOOTHING_15Y_QA_PASS")
           PY
+      - name: Reproduce exact previous 2012/2023 source pilot rows
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-s/pilot
+          gh run download 48393865087 --repo "$GITHUB_REPOSITORY" \
+            --name paper-s-r2-source-native-county-smoothing-2012-and-2023 \
+            --dir /tmp/paper-s/pilot
+          python - <<'PY'
+          import numpy as np
+          import pandas as pd
+          from pathlib import Path
+          old=Path("/tmp/paper-s/pilot")
+          new=Path("outputs/paper_s_r2_smoothing_15year")
+          specs=[
+            ("PAPER_S_R2_COUNTY_SPATIAL_SMOOTHING_2012_2023_32_CELLS.csv",
+             "PAPER_S_R2_COUNTY_SPATIAL_SMOOTHING_15Y_240_CELLS.csv",
+             ["state","technology","source_weather_year","county_weight_scheme"]),
+            ("PAPER_S_R2_COUNTY_WEIGHT_SCHEME_16_PAIRED_SMOOTHING_EFFECTS.csv",
+             "PAPER_S_R2_COUNTY_WEIGHT_SCHEME_15Y_120_PAIRED_EFFECTS.csv",
+             ["state","technology","source_weather_year"]),
+          ]
+          for old_name,new_name,keys in specs:
+            a=pd.read_csv(old/old_name).sort_values(keys).reset_index(drop=True)
+            b=pd.read_csv(new/new_name)
+            b=b[b.source_weather_year.isin([2012,2023])].sort_values(keys).reset_index(drop=True)
+            assert len(a)==len(b) and len(a)>0
+            assert list(a.columns)==list(b.columns)
+            for k in keys:
+              assert a[k].astype(str).equals(b[k].astype(str)), (old_name,k)
+            for col in a.columns:
+              if col in keys: continue
+              if pd.api.types.is_numeric_dtype(a[col]) and pd.api.types.is_numeric_dtype(b[col]):
+                np.testing.assert_allclose(a[col].to_numpy(float),b[col].to_numpy(float),rtol=1e-9,atol=1e-10,err_msg=col)
+              else:
+                assert a[col].astype(str).equals(b[col].astype(str)), (old_name,col)
+          print("PAPER_S_R2_15Y_REPRODUCES_ORIGINAL_2012_2023_PILOT_PASS")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: paper-s-r2-source-native-county-smoothing-all-15years
