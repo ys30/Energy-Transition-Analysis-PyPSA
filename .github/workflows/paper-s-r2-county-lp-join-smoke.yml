@@ -1,0 +1,54 @@
+name: Paper S R2 county-to-LP join smoke using original archived pilot
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - scripts/paper_s_r2_source_county_lp_15year_join.py
+      - .github/workflows/paper-s-r2-county-lp-join-smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-identity-eight-row-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Download archived source-authenticated analysis packages
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ps/smoothing /tmp/ps/lp /tmp/ps/energy
+          gh run download 48393865087 --repo "$GITHUB_REPOSITORY" --name paper-s-r2-source-native-county-smoothing-2012-and-2023 --dir /tmp/ps/smoothing
+          gh run download 44209543001 --repo "$GITHUB_REPOSITORY" --name paper-s-nine-design-point-wind-share-penetration-2880-new-lp-results --dir /tmp/ps/lp
+          gh run download 47494974271 --repo "$GITHUB_REPOSITORY" --name paper-s-Cc1-wind-PV-independent-energy-120LP-validated --dir /tmp/ps/energy
+      - name: Exact independent LP reconciliation and original two-year pilot identity
+        run: |
+          python scripts/paper_s_r2_source_county_lp_15year_join.py \
+            --smoothing /tmp/ps/smoothing/PAPER_S_R2_COUNTY_WEIGHT_SCHEME_16_PAIRED_SMOOTHING_EFFECTS.csv \
+            --grid /tmp/ps/lp/paper_s_design_grid_540_paired_siting_effects.csv \
+            --energy /tmp/ps/energy/cc1_60_individual_technology_equal_pairs.csv \
+            --out outputs/paper_s_r2_county_lp_join_smoke --allow-pilot
+          python - <<'PY'
+          import pandas as pd,json
+          from pathlib import Path
+          p=Path('outputs/paper_s_r2_county_lp_join_smoke')
+          a=pd.read_csv(p/'PAPER_S_R2_SOURCE_LP_EXACT_MATCHED_STATE_YEARS.csv')
+          m=json.loads((p/'PAPER_S_R2_SOURCE_LP_JOIN_MANIFEST.json').read_text())
+          assert len(a)==8 and m['n_state_years']==8
+          assert m['independent_lp_max_discrepancy']<1e-7
+          assert set(a.source_weather_year)=={2012,2023}
+          print('PAPER_S_R2_SOURCE_LP_EIGHT_ROW_SMOKE_QA_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r2-county-lp-eight-row-smoke
+          path: outputs/paper_s_r2_county_lp_join_smoke/
+          if-no-files-found: error
