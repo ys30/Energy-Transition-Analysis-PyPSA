@@ -1,0 +1,43 @@
+name: Paper S source-hour integration identifiability audit
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - scripts/paper_s_source_hour_integral_identifiability_audit.py
+      - .github/workflows/paper-s-source-hour-integral-identifiability.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  numerical-nonidentifiability-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install compatible numerical dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'pandas>=2,<3'
+      - name: Run bounded point-identical integral counterexamples
+        run: |
+          set -euo pipefail
+          python scripts/paper_s_source_hour_integral_identifiability_audit.py --out outputs/paper_s_hour_integral_identifiability
+          python - <<'PY'
+          import json, pandas as pd
+          from pathlib import Path
+          p=Path('outputs/paper_s_hour_integral_identifiability')
+          d=pd.read_csv(p/'PAPER_S_SOURCE_HOUR_INTEGRAL_NONIDENTIFIABILITY_SYNTHETIC.csv')
+          m=json.loads((p/'PAPER_S_SOURCE_HOUR_INTEGRAL_NONIDENTIFIABILITY_MANIFEST.json').read_text())
+          assert len(d)==3
+          assert (d.physically_admissible_integral_higher>d.point_hold_assumed_hour_cf).all()
+          assert (d.physically_admissible_integral_lower<d.point_hold_assumed_hour_cf).all()
+          assert (d.point_hold_assumed_hour_cf==d.endpoint_trapezoid_assumed_hour_cf).all()
+          assert not m['real_ReEDS_hourly_MWh_estimated']
+          print('PAPER_S_POINT_IDENTICAL_DIFFERENT_INTEGRALS_SOURCE_HOUR_GATE_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-hour-integral-nonidentifiability-synthetic-proof
+          path: outputs/paper_s_hour_integral_identifiability/
+          if-no-files-found: error
