@@ -26,7 +26,7 @@ def example(sampled_cf: float = 0.5, excursion: float = 0.4, n: int = 10001):
     assert np.isclose(lower[0],sampled_cf) and np.isclose(lower[-1],sampled_cf)
     assert higher.min() >= 0 and higher.max() <= 1
     assert lower.min() >= 0 and lower.max() <= 1
-    integrals={k:float(np.trapezoid(v,u)) for k,v in
+    integrals={k:float(np.sum((v[:-1]+v[1:])*np.diff(u)/2)) for k,v in
                [('flat',flat),('hidden_increase',higher),('hidden_decrease',lower)]}
     expected={'flat':sampled_cf,'hidden_increase':sampled_cf+excursion/2,
               'hidden_decrease':sampled_cf-excursion/2}
