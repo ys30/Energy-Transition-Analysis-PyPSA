@@ -1,0 +1,43 @@
+name: Paper S R3.3 LP cost basis and PV AC source audit
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - scripts/paper_s_r33_cost_and_pv_source_audit.py
+      - src/energy_transition/efs_cyclic_storage_lp.py
+      - src/energy_transition/reeds2022_county_ac_normalized_2030.py
+      - src/energy_transition/reeds2022_eia2025_spatial_reweighted_lp.py
+      - src/energy_transition/reeds2022_four_weather_year_siting_lp.py
+      - .github/workflows/paper-s-r33-cost-pv-provenance.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-model-cost-and-ac-semantics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Inspect exact source AST and reject undocumented coefficient drift
+        run: |
+          set -euo pipefail
+          python scripts/paper_s_r33_cost_and_pv_source_audit.py --repo . --out outputs/paper_s_r33/PAPER_S_R33_CORE_COST_PV_SOURCE_AUDIT.json
+          python - <<'PY'
+          import json
+          p='outputs/paper_s_r33/PAPER_S_R33_CORE_COST_PV_SOURCE_AUDIT.json'
+          d=json.load(open(p))
+          assert d['LP_renewable_coefficient_model_USD_per_MWh']==5
+          assert d['LP_firm_coefficient_model_USD_per_MWh']==90
+          assert d['model_currency_price_year_documented_in_solver'] is False
+          assert d['ATB_2023_USD_automatically_comparable'] is False
+          assert d['normalized_pv_ac_cf_calls_in_covered_paths']=={'pv':1,'siting':1,'interannual':1}
+          print('PAPER_S_R33_MODEL_COST_AND_PV_AC_UNIT_GATE_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r33-core-source-cost-pv-audit
+          path: outputs/paper_s_r33/
+          if-no-files-found: error
