@@ -1,0 +1,40 @@
+name: Paper S R3.4 repository LP-PV call inventory
+'on':
+  push:
+    branches: [paper-s-reeds2022-hourly-join-gates]
+    paths:
+      - scripts/paper_s_r34_repository_lp_pv_inventory.py
+      - .github/workflows/paper-s-r34-repository-lp-pv-inventory.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit every Python module under energy_transition
+        run: |
+          set -euo pipefail
+          python scripts/paper_s_r34_repository_lp_pv_inventory.py --repo . --out outputs/paper_s_r34
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          p=Path('outputs/paper_s_r34')
+          m=json.loads((p/'PAPER_S_R34_REPOSITORY_LP_PV_CALL_INVENTORY_MANIFEST.json').read_text())
+          rows=list(csv.DictReader((p/'PAPER_S_R34_REPOSITORY_LP_PV_CALL_INVENTORY.csv').open()))
+          assert m['source_python_files']>0
+          assert any(r['call']=='solve_zone' for r in rows)
+          assert any(r['call']=='normalized_pv_ac_cf' for r in rows)
+          assert m['unverified_calls_must_be_traced'] is True
+          print('PAPER_S_R34_CALLSITE_INVENTORY_GATE_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-s-r34-repository-lp-pv-call-inventory
+          path: outputs/paper_s_r34/
+          if-no-files-found: error
